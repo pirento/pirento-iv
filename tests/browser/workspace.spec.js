@@ -344,6 +344,10 @@ test('an expense fills from a vendor contact, previews its GST, saves, edits and
   const preview = await form.locator('[data-expense-preview]').textContent();
   await form.getByRole('button', { name: 'Add expense' }).click();
   await expect(page).toHaveURL(/\/expenses\?month=2026-09$/);
+  // The page is already on this address before saving, so wait for the saved row itself.
+  await expect
+    .poll(() => app.backend.db.collection('expenses').countDocuments({ vendorId: vendor.id }))
+    .toBe(1);
   const saved = await app.backend.db.collection('expenses').findOne({ vendorId: vendor.id });
   expect([saved.cgst, saved.sgst, saved.total]).toEqual([0.01, 0.01, 0.12]);
   expect(preview).toContain('Total ₹0.12');
@@ -791,4 +795,35 @@ test('on a phone every page fits the screen and every button is at least 40px ta
     });
     expect(problems, path).toEqual([]);
   }
+});
+
+test('the home page fits a phone and its form sends a request for a new business', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto(`${app.base}/`);
+  const problems = await page.evaluate(() => {
+    const found = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) found.push('scrolls sideways');
+    for (const el of document.querySelectorAll('button, a.home-button, a.home-signin, .home-choice label')) {
+      const box = el.getBoundingClientRect();
+      if (box.width && !el.closest('[hidden]') && box.height < 40)
+        found.push(`${el.textContent.trim().slice(0, 30)} is ${Math.round(box.height)}px`);
+    }
+    return found;
+  });
+  expect(problems).toEqual([]);
+  await expect(page.getByLabel('GSTIN')).toBeHidden();
+  await page.getByLabel('Register a new business').check();
+  await page.getByLabel('Full name').fill('Rohit Verma');
+  await page.getByLabel('Email address').fill('rohit@example.test');
+  await page.getByLabel('New business name').fill('Verma Traders');
+  await page.getByLabel('GSTIN').fill('09aajcv6240p1zl');
+  await expect(page.getByLabel('GSTIN')).toHaveValue('09AAJCV6240P1ZL');
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.locator('[data-auth-success]')).toContainText('administrator approval');
+  const saved = await app.backend.db.collection('auth_users').findOne({ email: 'rohit@example.test' });
+  expect([saved.status, saved.company, saved.access_request.type]).toEqual([
+    'pending',
+    'Verma Traders',
+    'new-business',
+  ]);
 });

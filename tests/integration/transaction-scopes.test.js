@@ -870,7 +870,8 @@ test(
       return { data, cookie: response.headers.get('set-cookie')?.split(';')[0] ?? cookie };
     }
     const adminCookie = (await request('/auth/login', 'POST', administrator)).cookie;
-    await request('/auth/signup', 'POST', staff, '', 202);
+    const { password: _password, ...requestForm } = staff;
+    await request('/auth/signup', 'POST', requestForm, '', 202);
     const accounts = (await request('/auth/users', 'GET', undefined, adminCookie)).data;
     const account = accounts.find((user) => user.email === staff.email);
     assert.ok(account);
@@ -884,6 +885,8 @@ test(
       },
       adminCookie,
     );
+    // Approval emails a new password; the administrator sets a known one for the test.
+    await request(`/auth/users/${account.id}/password`, 'POST', { password: staff.password }, adminCookie);
     const staffCookie = (
       await request('/auth/login', 'POST', { email: staff.email, password: staff.password })
     ).cookie;

@@ -76,11 +76,11 @@ const features = [
       <div class="home-form-grid">
         <label class="field">Full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
         <label class="field">Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
-        <label class="field">Phone <span class="optional">(optional)</span><input type="tel" name="phone" autocomplete="tel" maxlength="20" /></label>
+        <label class="field"><span>Phone <span class="optional">(optional)</span></span><input type="tel" name="phone" autocomplete="tel" maxlength="20" /></label>
         <label class="field"><span data-company-label>Business name <span class="optional">(optional)</span></span><input name="company" autocomplete="organization" maxlength="180" /></label>
       </div>
-      <label class="field" data-gstin-field hidden>GSTIN <span class="optional">(optional)</span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
-      <label class="field">Message <span class="optional">(optional)</span><textarea name="message" rows="3" maxlength="500" placeholder="Your role, or anything the administrator should know"></textarea></label>
+      <label class="field" data-gstin-field hidden><span>GSTIN <span class="optional">(optional)</span></span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
+      <label class="field"><span>Message <span class="optional">(optional)</span></span><textarea name="message" rows="3" maxlength="500" placeholder="Your role, or anything the administrator should know"></textarea></label>
       <button class="button button-primary button-full" type="submit">Send request <span aria-hidden="true">→</span></button>
       <p class="home-form-note">Already have a login? <a href="/login">Sign in</a></p>
     </form>

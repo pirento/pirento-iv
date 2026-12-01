@@ -1036,7 +1036,7 @@ tbody tr:hover {
 .chart-column .bar {
   width: 100%;
   max-width: 32px;
-  background: #8a97a0;
+  background: var(--blush);
   border-radius: 3px 3px 0 0;
   min-height: 2px;
 }

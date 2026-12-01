@@ -245,7 +245,6 @@ test(
       {
         name: 'Scoped Staff',
         email: 'phase2-staff@example.test',
-        password: 'SyntheticStaffChecks123!',
         company: 'Test',
       },
       202,
@@ -256,6 +255,8 @@ test(
       status: 'active',
       organizationIds: [orgId],
     });
+    // Approval emails a new password; the administrator sets a known one for the test.
+    await f.api(`/auth/users/${staff.id}/password`, 'POST', { password: 'SyntheticStaffChecks123!' });
     await f.api('/auth/login', 'POST', { email: staff.email, password: 'SyntheticStaffChecks123!' }, 200, '');
     await f.page(root + '/invoices');
     await f.page('/workspace/at-facilities/invoices?download=csv', 403);

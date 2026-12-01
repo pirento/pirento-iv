@@ -203,7 +203,6 @@ test(
       {
         name: 'Staff Member',
         email: 'staff@example.test',
-        password: 'StaffPasswordSecure$123',
         company: 'Test',
       },
       202,
@@ -223,6 +222,8 @@ test(
       status: 'active',
       organizationIds: [org.id],
     });
+    // Approval emails a new password; the administrator sets a known one for the test.
+    await call('/auth/users/' + staff.id + '/password', 'POST', { password: 'StaffPasswordSecure$123' });
     await call('/auth/login', 'POST', { email: staff.email, password: 'StaffPasswordSecure$123' }, 200, '');
     const staffCookie = cookie;
     assert.equal((await call('/organizations')).length, 1);

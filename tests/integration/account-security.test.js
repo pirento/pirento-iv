@@ -469,11 +469,7 @@ test(
     const ownerElsewhere = await login(base);
     const post = (path, cookie, body) => request(base, path, { method: 'POST', cookie, body });
     const staffEmail = 'password-staff@example.test';
-    await post('/signup', '', {
-      name: 'Password Staff',
-      email: staffEmail,
-      password: 'StaffFirstPassword2026',
-    });
+    await post('/signup', '', { name: 'Password Staff', email: staffEmail });
     const staff = await backend.db.models.auth.userByEmail(staffEmail);
     const approved = await request(base, `/users/${staff.id}`, {
       method: 'PATCH',
@@ -481,7 +477,9 @@ test(
       body: { role: 'staff', status: 'active', organizationIds: ['pipeline2-legal'] },
     });
     assert.equal(approved.status, 200, JSON.stringify(approved.data));
-    const staffSession = await post('/login', '', { email: staffEmail, password: 'StaffFirstPassword2026' });
+    // Approval issues the first password (emailed, and shown once to the administrator).
+    const firstPassword = approved.data.approval.password;
+    const staffSession = await post('/login', '', { email: staffEmail, password: firstPassword });
     assert.equal(staffSession.status, 200);
 
     const newOwnerPassword = 'OwnerChangedPassword2026!';
@@ -528,10 +526,7 @@ test(
     });
     assert.equal(set.status, 200, JSON.stringify(set.data));
     assert.equal((await request(base, '/me', { cookie: staffSession.cookie })).data.user, null);
-    assert.equal(
-      (await post('/login', '', { email: staffEmail, password: 'StaffFirstPassword2026' })).status,
-      401,
-    );
+    assert.equal((await post('/login', '', { email: staffEmail, password: firstPassword })).status, 401);
     assert.equal(
       (await post('/login', '', { email: staffEmail, password: 'StaffSecondPassword2026' })).status,
       200,
@@ -567,8 +562,8 @@ test(
     };
     const organizationId = 'pipeline2-legal';
     const email = 'permission-staff@example.test';
-    const password = 'PermissionStaff2026!';
-    await request(base, '/signup', { method: 'POST', body: { name: 'Permission Staff', email, password } });
+    let password = '';
+    await request(base, '/signup', { method: 'POST', body: { name: 'Permission Staff', email } });
     const staff = await backend.db.models.auth.userByEmail(email);
     const setAccess = (body) =>
       request(base, `/users/${staff.id}`, { method: 'PATCH', cookie: owner.cookie, body });
@@ -593,6 +588,7 @@ test(
     });
     assert.equal(viewOnly.status, 200, JSON.stringify(viewOnly.data));
     assert.equal(viewOnly.data.permission, 'view');
+    password = viewOnly.data.approval.password;
     let cookie = await staffLogin();
     assert.equal((await api(`/customers?organizationId=${organizationId}`, cookie)).status, 200);
     const blocked = await api('/customers', cookie, 'POST', customer);
@@ -684,14 +680,15 @@ test(
     );
 
     const staffEmail = 'two-step-staff@example.test';
-    const staffPassword = 'TwoStepStaffPassword2026';
-    await post('/signup', '', { name: 'Two Step Staff', email: staffEmail, password: staffPassword });
+    await post('/signup', '', { name: 'Two Step Staff', email: staffEmail });
     const staff = await backend.db.models.auth.userByEmail(staffEmail);
-    await request(base, `/users/${staff.id}`, {
-      method: 'PATCH',
-      cookie: signedIn.cookie,
-      body: { role: 'staff', status: 'active', organizationIds: ['pipeline2-legal'] },
-    });
+    const staffPassword = (
+      await request(base, `/users/${staff.id}`, {
+        method: 'PATCH',
+        cookie: signedIn.cookie,
+        body: { role: 'staff', status: 'active', organizationIds: ['pipeline2-legal'] },
+      })
+    ).data.approval.password;
     const staffSession = await post('/login', '', { email: staffEmail, password: staffPassword });
     const staffSecret = (await post('/two-step/setup', staffSession.cookie, {})).data.secret;
     assert.equal(

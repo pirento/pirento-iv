@@ -678,7 +678,6 @@ test(
       {
         name: 'Recurring staff',
         email: 'recurring-staff@example.test',
-        password: 'RecurringStaffChecks123!',
         company: 'Test',
       },
       202,
@@ -690,6 +689,14 @@ test(
       '/api/auth/users/' + user.id,
       'PATCH',
       { role: 'staff', status: 'active', organizationIds: [organizationId] },
+      200,
+      adminCookie,
+    );
+    // Approval emails a new password; the administrator sets a known one for the test.
+    await call(
+      `/api/auth/users/${user.id}/password`,
+      'POST',
+      { password: 'RecurringStaffChecks123!' },
       200,
       adminCookie,
     );

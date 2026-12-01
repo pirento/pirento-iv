@@ -151,7 +151,6 @@ async function initializeApplication(options, environment, db) {
           environment,
           logger,
           now: () => now().getTime(),
-          ...(options.auth || {}),
           sendAccountApproved: ({ to, name, password }) =>
             mailer.enqueueAccountApproved({
               to,
@@ -162,6 +161,7 @@ async function initializeApplication(options, environment, db) {
                 : '',
               eventKey: `account-approved:${randomUUID()}`,
             }),
+          ...(options.auth || {}),
           ...((await mailer.status()).configured && environment.PUBLIC_APP_URL
             ? {
                 sendPasswordReset: async ({ to, name, token }) => {

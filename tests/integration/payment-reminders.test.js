@@ -792,7 +792,6 @@ test(
       {
         name: 'Reminder Staff',
         email: 'reminder-staff@example.test',
-        password: 'SyntheticStaffChecks123!',
         company: 'Test',
       },
       202,
@@ -803,6 +802,8 @@ test(
       status: 'active',
       organizationIds: [organizationId],
     });
+    // Approval emails a new password; the administrator sets a known one for the test.
+    await api('/auth/users/' + staff.id + '/password', 'POST', { password: 'SyntheticStaffChecks123!' });
     await api('/auth/login', 'POST', { email: staff.email, password: 'SyntheticStaffChecks123!' }, 200, '');
     await api(`/reminders?organizationId=${organizationId}`);
     await api(`/reminders/history?organizationId=at-facilities`, 'GET', undefined, 403);

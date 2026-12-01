@@ -21,8 +21,9 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 68px;
-  margin: 0 -16px;
-  padding: 10px 16px;
+  /* Full page width while the content stays in the 1240px column. */
+  margin: 0 calc(50% - 50vw);
+  padding: 10px max(16px, calc(50vw - 604px));
   background: #f8f8f9f2;
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(8px);
