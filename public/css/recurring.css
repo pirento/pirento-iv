@@ -60,11 +60,11 @@
   padding: 6px 10px;
 }
 .recurring-status-active {
-  background: #f5e9e1;
+  background: #e9ebed;
   color: #1d5368;
 }
 .recurring-status-paused {
-  background: #f1eeec;
+  background: #eeefef;
   color: #565e62;
 }
 .recurring-status-error {

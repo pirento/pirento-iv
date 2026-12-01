@@ -22,6 +22,13 @@ const date = value => value ? new Intl.DateTimeFormat('en-IN', { year:'numeric',
     ><span data-user-created>Requested <%= date(member.createdAt) %></span
     ><span data-user-last-login>Last login: <%= date(member.lastLoginAt) %></span>
   </div>
+  <%# Filled in by /js/management/team.js from the access request. -%>
+  <div class="mg-request" data-user-request hidden>
+    <strong data-request-type></strong>
+    <p class="mg-request-details" data-request-details></p>
+    <p class="mg-request-message" data-request-message hidden></p>
+    <a class="button small" data-request-create hidden>Create this business</a>
+  </div>
   <form data-access-form>
     <div class="mg-form-grid">
       <label class="mg-field"

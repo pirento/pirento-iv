@@ -1,5 +1,6 @@
 /**
- * Login / signup / forgot-password / reset-password page (views/auth/index.ejs).
+ * Login / forgot-password / reset-password page (views/auth/index.ejs) and the Request access form
+ * on the home page (views/home/index.ejs).
  * Shows/hides the password and submits the form to /api/auth/<mode>, then redirects or shows the result.
  * When two-step login is on, the server asks for the authenticator code and the field is shown.
  */
@@ -16,6 +17,23 @@ document.querySelector('[data-password-toggle]')?.addEventListener('click', (eve
   event.currentTarget.textContent = visible ? 'Hide' : 'Show';
   event.currentTarget.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
 });
+// Request form on the home page: a new business needs its name, and may give its GSTIN.
+function syncRequestType() {
+  const newBusiness = form.elements.type?.value === 'new-business';
+  form.elements.company.required = newBusiness;
+  form.querySelector('[data-company-label]').innerHTML = newBusiness
+    ? 'New business name'
+    : 'Business name <span class="optional">(optional)</span>';
+  form.querySelector('[data-gstin-field]').hidden = !newBusiness;
+}
+if (mode === 'signup') {
+  form.addEventListener('change', (event) => {
+    if (event.target.name === 'type') syncRequestType();
+  });
+  form.elements.gstin.addEventListener('input', (event) => {
+    event.target.value = event.target.value.toUpperCase();
+  });
+}
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   showError(form, '');
@@ -36,8 +54,11 @@ form.addEventListener('submit', async (event) => {
       payload = {
         name: values.name,
         email: values.email,
+        phone: values.phone,
         company: values.company,
-        password: values.password,
+        type: values.type,
+        gstin: values.gstin,
+        message: values.message,
       };
     if (mode === 'forgot-password') payload = { email: values.email };
     if (mode === 'reset-password') payload = { token: data.token, password: values.password };
@@ -55,6 +76,7 @@ form.addEventListener('submit', async (event) => {
     notice.textContent = result.message;
     notice.hidden = false;
     form.reset();
+    if (mode === 'signup') syncRequestType();
   } catch (error) {
     if (mode === 'login' && error.code === 'TWO_STEP_REQUIRED') {
       form.querySelector('[data-two-step]').hidden = false;

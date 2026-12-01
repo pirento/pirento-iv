@@ -1,0 +1,94 @@
+<%# Home page for signed-out visitors (/): what the app does and the Request access form. Script: /js/auth/auth.js. -%>
+<%
+const features = [
+  ['rupee', 'Every document', 'Tax invoice, quotation, proforma, delivery challan, and credit and debit notes; unit and GST from a list.'],
+  ['sparkle', 'GST from the HSN code', 'Type the HSN code and the AI suggests the right GST rate; add a new customer on the spot.'],
+  ['document', 'PDF on the letterhead', 'Every document as a clean PDF with the business’s own logo and letterhead.'],
+  ['mail', 'Email in its own name', 'Sent in the business’s own name and colours with the PDF and a Razorpay payment link; payment, reminder and receipt emails go by themselves.'],
+  ['chart', 'Finance dashboard', 'Sales, money received, outstanding, expenses, profit and GST for every business; Excel or PDF; bank statements matched with AI.'],
+  ['people', 'Team logins', 'Staff, Finance and Business owner; an owner changes their own business’s settings.'],
+  ['lock', 'Settings kept locked', 'Each business’s SMTP email, Razorpay or Cashfree gateway and OpenAI key, stored encrypted.'],
+  ['grid', 'And the rest', 'Customer ledger, payment reminders, recurring invoices, expenses, GSTR-1, reports, stock, e-invoice and e-way bill JSON, backups.'],
+];
+%>
+<div class="home">
+  <header class="home-header">
+    <a class="home-wordmark" href="/" aria-label="Pirento home">pirento</a>
+    <nav class="home-nav" aria-label="Account">
+      <a class="home-link" href="#request">Request access</a>
+      <a class="home-signin" href="/login">Sign in <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-hero-top">
+      <span class="home-eyebrow">PIRENTO INV</span>
+      <span class="home-hero-meta">Billing and accounts<br />Venturecore / Pirento group</span>
+    </div>
+    <h1 id="home-title" class="home-title">
+      <span>Every invoice.</span> <span>Every business.</span> <span class="home-accent">One workspace.</span>
+    </h1>
+    <div class="home-intro">
+      <p>
+        The Venturecore / Pirento group’s billing and accounts app. Every business in the group (A T Elevator,
+        Inzario Space, Shri Sarraf, Pirento Legal and more) runs from one place, and every login sees only what
+        it has been given.
+      </p>
+      <span class="home-pill"><span class="home-dot" aria-hidden="true"></span>For the group’s businesses</span>
+    </div>
+    <div class="home-actions">
+      <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
+      <a class="home-button home-button-ghost" href="/login">Sign in</a>
+    </div>
+    <ul class="home-features">
+      <% features.forEach(([icon, title, text], index) => { %>
+      <li class="home-feature">
+        <div class="home-feature-top">
+          <span class="home-icon"><%- helpers.icon(icon) %></span>
+          <span class="home-number"><%= String(index + 1).padStart(2, '0') %></span>
+        </div>
+        <h2><%= title %></h2>
+        <p><%= text %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <section class="home-request" id="request" aria-labelledby="request-title">
+    <div class="home-request-story">
+      <span class="home-eyebrow home-eyebrow-dark">REQUEST ACCESS</span>
+      <h2 id="request-title">Get your login.</h2>
+      <p>Send this form once. An administrator checks it, and your login ID and password come to your email.</p>
+      <ol class="home-steps">
+        <li><strong>Send the form</strong><span>Join a business of the group, or register a new business.</span></li>
+        <li><strong>An administrator approves</strong><span>They choose your businesses and what you can do.</span></li>
+        <li><strong>Sign in</strong><span>Use the login ID and password from the email, then change the password.</span></li>
+      </ol>
+    </div>
+    <form id="auth-form" class="home-form stack" data-mode="signup">
+      <div class="alert alert-error" data-form-error hidden role="alert"></div>
+      <div class="alert alert-success" data-auth-success hidden role="status"></div>
+      <fieldset class="home-choice">
+        <legend>What do you need?</legend>
+        <label><input type="radio" name="type" value="join" checked /><span>Join a business of the group</span></label>
+        <label><input type="radio" name="type" value="new-business" /><span>Register a new business</span></label>
+      </fieldset>
+      <div class="home-form-grid">
+        <label class="field">Full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
+        <label class="field">Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+        <label class="field">Phone <span class="optional">(optional)</span><input type="tel" name="phone" autocomplete="tel" maxlength="20" /></label>
+        <label class="field"><span data-company-label>Business name <span class="optional">(optional)</span></span><input name="company" autocomplete="organization" maxlength="180" /></label>
+      </div>
+      <label class="field" data-gstin-field hidden>GSTIN <span class="optional">(optional)</span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
+      <label class="field">Message <span class="optional">(optional)</span><textarea name="message" rows="3" maxlength="500" placeholder="Your role, or anything the administrator should know"></textarea></label>
+      <button class="button button-primary button-full" type="submit">Send request <span aria-hidden="true">→</span></button>
+      <p class="home-form-note">Already have a login? <a href="/login">Sign in</a></p>
+    </form>
+  </section>
+
+  <footer class="home-footer">
+    <span>© Venturecore Solutions Private Limited</span>
+    <a href="mailto:support@pirento.com">support@pirento.com</a>
+  </footer>
+</div>
+<script type="module" src="/js/auth/auth.js"></script>

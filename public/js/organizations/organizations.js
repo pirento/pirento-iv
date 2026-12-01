@@ -114,6 +114,16 @@ if (form) {
     }
     syncCopy();
   });
+  // "Create this business" on an access request (Team page) opens this form already filled in.
+  if (!source) {
+    const request = new URLSearchParams(location.search);
+    if (request.get('businessType') === 'independent') {
+      form.elements.businessType.value = 'independent';
+      form.elements.businessType.dispatchEvent(new Event('change'));
+    }
+    for (const key of ['name', 'legalName', 'gstin', 'email', 'phone'])
+      if (request.get(key) && form.elements[key]) form.elements[key].value = request.get(key).slice(0, 200);
+  }
   copyButton.addEventListener('click', () => {
     if (!parent || form.elements.businessType.value === 'independent') return;
     for (const key of identityKeys)

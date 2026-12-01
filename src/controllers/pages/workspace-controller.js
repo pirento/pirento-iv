@@ -148,7 +148,12 @@ export function createPageController(backend) {
 
   async function home(req, res) {
     const user = await sessionUser(req);
-    if (!user) return res.redirect('/login');
+    if (!user)
+      return res.render('layouts/public', {
+        data: { pageTitle: 'Billing and accounts', home: true },
+        helpers,
+        bodyView: 'home/index',
+      });
     const data = await app.locals.workspaceData(user, undefined, { view: 'home' });
     const remembered = rememberedOrganization(req);
     const selected = data.organizations.find((org) => org.id === remembered) || data.organization;
@@ -158,14 +163,15 @@ export function createPageController(backend) {
 
   async function authentication(req, res) {
     const authView = req.path.slice(1);
+    // Access requests are made with the form on the home page.
+    if (authView === 'signup') return res.redirect('/#request');
     const user = await sessionUser(req);
-    if (user && ['login', 'signup'].includes(authView))
+    if (user && authView === 'login')
       return res.redirect(safeWorkspaceReturn(String(req.query.returnTo || '')) || '/');
     const data = {
       authView,
       pageTitle: {
         login: 'Welcome back',
-        signup: 'Create your account',
         'forgot-password': 'Reset your password',
         'reset-password': 'Set a new password',
       }[authView],

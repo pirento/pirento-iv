@@ -348,6 +348,8 @@ export function createModels(context) {
     },
     updatePassword: (password_hash, updated_at, id) =>
       update('auth_users', { id }, { password_hash, updated_at }),
+    // What an access request asked for: { phone, type: 'join' | 'new-business', gstin, message }.
+    saveAccessRequest: (access_request, id) => update('auth_users', { id }, { access_request }),
     deleteUserResets: (user_id) => remove('auth_password_resets', { user_id }),
     deleteUserSessions: (user_id) => remove('auth_sessions', { user_id }),
     deleteOtherSessions: (user_id, token_hash) =>

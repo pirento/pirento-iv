@@ -14,7 +14,7 @@ import { createErrorReporter, createRequestDiagnostics } from '../middleware/err
 import { createApiErrorHandler } from '../middleware/api-errors.js';
 export { HttpError } from '../middleware/errors.js';
 import express from 'express';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createAuth } from './auth/auth.js';
 import { createWorkspacePageData } from './pages/workspace-data.js';
 import { createMailer } from './integrations/email/mailer.js';
@@ -152,6 +152,16 @@ async function initializeApplication(options, environment, db) {
           logger,
           now: () => now().getTime(),
           ...(options.auth || {}),
+          sendAccountApproved: ({ to, name, password }) =>
+            mailer.enqueueAccountApproved({
+              to,
+              name,
+              password,
+              loginUrl: environment.PUBLIC_APP_URL
+                ? `${new URL(environment.PUBLIC_APP_URL).origin}/login`
+                : '',
+              eventKey: `account-approved:${randomUUID()}`,
+            }),
           ...((await mailer.status()).configured && environment.PUBLIC_APP_URL
             ? {
                 sendPasswordReset: async ({ to, name, token }) => {

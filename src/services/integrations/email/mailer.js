@@ -439,7 +439,7 @@ function paymentReminderPayload(document, reminder, asOf, origin) {
 }
 /**
  * Creates the mailer. Returns { status, get, listMessages, listReminderMessages, enqueueInvoice,
- * enqueueReminder, enqueuePayment, enqueuePasswordReset, holdCancelledDocument, retry,
+ * enqueueReminder, enqueuePayment, enqueuePasswordReset, enqueueAccountApproved, holdCancelledDocument, retry,
  * processQueue (the worker loop), stop }.
  */
 export function createMailer(db, options = {}) {
@@ -1075,6 +1075,41 @@ export function createMailer(db, options = {}) {
       null,
     );
   }
+  /** Login ID and password for an approved access request, with a Sign in button. */
+  async function enqueueAccountApproved(input) {
+    const title = 'Your account is ready';
+    const brand = brandOf(null);
+    const email = compose(brand, {
+      title,
+      kicker: 'Your account',
+      subtitle: 'Your access request was approved',
+      name: input.name,
+      lines: [
+        'An administrator approved your request. Sign in with these details:',
+        `Login ID: ${input.to}`,
+        `Password: ${input.password}`,
+        'After signing in, change this password from My sessions → Change password.',
+      ],
+      buttons: input.loginUrl ? [{ label: 'Sign in', href: input.loginUrl, primary: true }] : [],
+    });
+    return await enqueue(
+      'account_approved',
+      input.to,
+      title,
+      {
+        html: emailFrame({
+          title,
+          preheader: 'Your login ID and password.',
+          brand,
+          body: email.html,
+          hero: email.hero,
+        }),
+        text: email.text,
+      },
+      input.eventKey,
+      null,
+    );
+  }
   // --- Retry and delivery (worker) ---
   async function retry(id) {
     return await messageTransaction(id, async (row) => {
@@ -1511,6 +1546,7 @@ export function createMailer(db, options = {}) {
     enqueueReminder,
     enqueuePayment,
     enqueuePasswordReset,
+    enqueueAccountApproved,
     holdCancelledDocument,
     retry,
     processQueue,

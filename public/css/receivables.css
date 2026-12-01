@@ -288,7 +288,7 @@ body.reminder-dialog-open {
   }
   .ledger-report .metric {
     padding: 10pt;
-    border: 1px solid #dfd8d4;
+    border: 1px solid #d8dadb;
   }
   .ledger-report .metric-value {
     font-size: 12pt;
@@ -346,7 +346,7 @@ body.reminder-dialog-open {
 
 /* Finance dashboard registers (views/finance/index.ejs). */
 .finance-register {
-  border-top: 1px solid var(--line, #efdfd2);
+  border-top: 1px solid var(--line, #dde1e4);
   padding: 0.75rem 0;
 }
 .finance-register summary {

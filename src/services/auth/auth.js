@@ -33,14 +33,33 @@ const GENERIC_RESET =
 // Request body schemas for /api/auth endpoints.
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(12, 'Use at least 12 characters for your password.').max(256);
+// The access request form on the home page. No password: the login ID and a password are
+// emailed when an administrator approves the request.
 const signup = z
   .object({
-    name: z.string().trim().min(2).max(120),
+    name: z.string().trim().min(2, 'Enter your full name.').max(120),
     email,
-    password,
+    phone: z
+      .string()
+      .trim()
+      .regex(/^[0-9+\-\s()]{0,20}$/, 'Enter a valid phone number.')
+      .default(''),
     company: z.string().trim().max(180).default(''),
+    type: z.enum(['join', 'new-business']).default('join'),
+    gstin: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^(|[0-9A-Z]{15})$/, 'Enter the 15-character GSTIN, or leave it empty.')
+      .default(''),
+    message: z.string().trim().max(500).default(''),
   })
-  .strict();
+  .strict()
+  .refine((value) => value.type === 'join' || value.company, {
+    message: 'Enter the name of the new business.',
+  });
+// A readable one-time password for an approved request (16 characters).
+const temporaryPassword = () => randomBytes(12).toString('base64url');
 const login = z
   .object({
     email,
@@ -113,6 +132,7 @@ function safeUser(row) {
     name: row.name,
     email: row.email,
     company: row.company,
+    request: row.access_request ?? null,
     role: row.role,
     status: row.status,
     organizationIds: row.organization_ids,
@@ -292,7 +312,8 @@ export function createAuth(db, options = {}) {
       });
       return;
     }
-    const hash = await hashPassword(input.data.password);
+    // Unusable until approval sets a real password.
+    const hash = await hashPassword(randomBytes(32).toString('hex'));
     await db.transaction(async () => {
       if (await userByEmail(input.data.email)) return;
       const timestamp = new Date(now()).toISOString();
@@ -309,6 +330,8 @@ export function createAuth(db, options = {}) {
         timestamp,
         timestamp,
       );
+      const { phone, type, gstin, message } = input.data;
+      if (inserted.changes) await db.models.auth.saveAccessRequest({ phone, type, gstin, message }, id);
       if (inserted.changes) await audit('signup-requested', id, null);
     });
     res.status(202).json({
@@ -571,6 +594,11 @@ export function createAuth(db, options = {}) {
         return;
       }
     }
+    // Approving a request sets a fresh password, which is emailed with the login ID.
+    const issuedPassword =
+      target.status === 'pending' && input.data.status === 'active' ? temporaryPassword() : null;
+    const issuedHash = issuedPassword ? await hashPassword(issuedPassword) : null;
+    let approved = false;
     if (
       !(await db.transaction(async () => {
         const currentActor = await userById(actor.id);
@@ -612,6 +640,10 @@ export function createAuth(db, options = {}) {
           await db.models.auth.deleteUserSessions(target.id);
           await db.models.auth.deleteUserResets(target.id);
         }
+        if (issuedHash && currentTarget.status === 'pending' && input.data.status === 'active') {
+          await db.models.auth.updatePassword(issuedHash, new Date(now()).toISOString(), target.id);
+          approved = true;
+        }
         await audit('access-updated', target.id, actor.id, {
           before: {
             role: currentTarget.role,
@@ -629,7 +661,22 @@ export function createAuth(db, options = {}) {
       }))
     )
       return;
-    res.json(safeUser(await userById(target.id)));
+    const account = safeUser(await userById(target.id));
+    if (!approved) return res.json(account);
+    // The administrator also sees the password once, to share it if the email cannot be sent.
+    let emailed = false;
+    if (options.sendAccountApproved)
+      try {
+        await options.sendAccountApproved({
+          to: account.email,
+          name: account.name,
+          password: issuedPassword,
+        });
+        emailed = true;
+      } catch (error) {
+        options.logger?.error?.('account_approval_email_failed', { error });
+      }
+    res.json({ ...account, approval: { password: issuedPassword, emailed } });
   });
 
   // --- My sessions and security activity ---

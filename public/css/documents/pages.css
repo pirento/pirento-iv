@@ -5,7 +5,7 @@
   max-width: 1180px;
   min-width: 0;
   margin: 0 auto;
-  border: 1px solid #ebe4e0;
+  border: 1px solid #e4e6e7;
   box-shadow: none;
   color: #17262c;
 }
@@ -29,7 +29,7 @@
 }
 .doc-preview-page .doc-preview-toolbar {
   box-shadow: none;
-  border: 1px solid #ebe4e0;
+  border: 1px solid #e4e6e7;
   align-items: center;
 }
 .doc-preview-page .doc-preview-heading {
@@ -111,11 +111,11 @@
   }
 }
 .doc-catalog-picker {
-  border: 1px solid #ecdcd1;
+  border: 1px solid #dbdfe2;
   border-radius: 10px;
   overflow: hidden;
   margin: 12px 0 15px;
-  background: #fcf8f4;
+  background: #f7f8f9;
 }
 /* The catalog stays folded until needed, so a new document starts short. */
 .doc-catalog-summary {
@@ -127,14 +127,14 @@
   list-style-position: inside;
 }
 .doc-catalog-picker[open] > .doc-catalog-summary {
-  border-bottom: 1px solid #efe3db;
+  border-bottom: 1px solid #e2e5e8;
 }
 .doc-catalog-results {
   max-height: 226px;
   overflow: auto;
   background: #fff;
-  border-top: 1px solid #efe3db;
-  border-bottom: 1px solid #efe3db;
+  border-top: 1px solid #e2e5e8;
+  border-bottom: 1px solid #e2e5e8;
   scrollbar-width: thin;
 }
 .doc-catalog-feedback {
@@ -178,7 +178,7 @@
   grid-column: 1/-1;
 }
 .doc-shipping-section {
-  border: 1px solid #ebdfd7;
+  border: 1px solid #dee2e4;
   border-radius: 10px;
   margin: 0 0 28px;
   overflow: hidden;
@@ -199,7 +199,7 @@
   }
 }
 .doc-branding-panel {
-  border: 1px solid #ebded6;
+  border: 1px solid #dde1e4;
   border-radius: 10px;
   margin: -9px 0 25px;
   background: #fff;
@@ -213,7 +213,7 @@
   cursor: pointer;
   list-style: none;
   color: #486d7c;
-  background: #fdf7f3;
+  background: #f7f8f9;
 }
 .doc-branding-panel > summary::-webkit-details-marker {
   display: none;
@@ -230,14 +230,14 @@
 }
 .doc-branding-panel > summary small {
   font-size: 10px;
-  color: #a1816b;
+  color: #7d888f;
 }
 .doc-branding-panel[open] > summary > svg:last-child {
   transform: rotate(180deg);
 }
 .doc-branding-fields {
   border: 0;
-  border-top: 1px solid #efe2d9;
+  border-top: 1px solid #e1e4e7;
   padding: 18px 20px;
   margin: 0;
   min-width: 0;
@@ -246,7 +246,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fcf6f2;
+  background: #f6f7f8;
   border: 1px dashed #cadee6;
   border-radius: 7px;
   padding: 12px;
@@ -259,7 +259,7 @@
 }
 .doc-inherited-logo > span {
   font-size: 10px;
-  color: #9a7760;
+  color: #737f87;
 }
 .doc-branding-image-grid {
   display: grid;
@@ -268,8 +268,8 @@
   margin: 20px 0;
 }
 .doc-branding-image-grid > section {
-  border: 1px solid #eeded4;
-  background: #fdf9f7;
+  border: 1px solid #dee2e4;
+  background: #f9fafb;
   padding: 14px;
   border-radius: 8px;
   min-width: 0;
@@ -288,7 +288,7 @@
   border-radius: 9px;
   padding: 17px 18px;
   margin-bottom: 25px;
-  background: #fcf5f0;
+  background: #f5f6f7;
 }
 .doc-plan-summary > div {
   display: flex;
@@ -303,7 +303,7 @@
 }
 .doc-plan-summary > div > span {
   font-size: 10px;
-  color: #9c755b;
+  color: #707d87;
 }
 .doc-plan-summary > div > button {
   margin-left: auto;
@@ -321,8 +321,8 @@
   grid-template-columns: 1fr auto auto;
   gap: 18px;
   padding: 8px 0;
-  border-top: 1px solid #f0dfd4;
-  color: #95755f;
+  border-top: 1px solid #dfe3e5;
+  color: #717c83;
 }
 .doc-plan-summary li strong {
   font-weight: 600;
