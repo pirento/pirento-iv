@@ -157,7 +157,7 @@ function brandOf(org, { origin, kind } = {}) {
   if (!org)
     return {
       color: '#0e4d64',
-      accent: '#bb4b2c',
+      accent: '#e3ab9a',
       name: COMPANY,
       legal: '',
       logo: '',
