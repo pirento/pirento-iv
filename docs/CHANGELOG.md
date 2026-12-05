@@ -4,6 +4,8 @@ Release notes, API contract changes and upgrade instructions for each version, n
 
 ## Unreleased
 
+- **Admin panel side menu.** `/admin` now has its own vertical side menu (a slide-in menu on phones) with a page per section: Dashboard (`/admin`: totals, requests waiting, plans ending within 30 days, recent payments), Access requests (with a waiting count), Logins and plans, Businesses and Subscription payments (`/admin/<section>`; unknown sections answer 404), plus the workspace tools and Open workspace.
+- **Home page sign-in.** The home page card has two tabs, Request access and Sign in; the header's Sign in opens `/#signin`. `/login` still works.
 - **Sold as a product.** Pirento INV is now sold by Venturecore Solutions Private Limited at **₹2,500 per login per year** (`PLAN_PRICE_RUPEES` in `shared/types.js`), with every feature included and no limit on businesses.
   - Each login has a plan: `internal` (the group's own staff, free; every existing login) or `customer`. A customer login opens the workspace only while its paid year runs; otherwise pages lead to **Plan & billing** (`/billing`) and the API answers `402` with `code: 'PAYMENT_REQUIRED'`.
   - Payment is a Razorpay payment link on the company keys (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`). Razorpay returns the payer to `/billing/return`; the signature is checked and the link is confirmed paid for the full amount with Razorpay before a year is added (from the end of the current year when renewing early). Open links are re-checked whenever Plan & billing opens. Payments are kept in the new `subscription_payments` collection. API: `GET /api/billing`, `POST /api/billing/checkout`.

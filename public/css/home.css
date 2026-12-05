@@ -707,3 +707,30 @@ html:has(.home-page),
 .home-legal-contact dd {
   margin: 0;
 }
+
+/* Request access / Sign in tabs on the home page card. */
+.home-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #eef3f5;
+}
+.home-tabs [role='tab'] {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.home-tabs [aria-selected='true'] {
+  background: #fff;
+  color: var(--green);
+  box-shadow: 0 2px 8px #1a2a331f;
+}

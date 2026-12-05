@@ -72,7 +72,7 @@ export function attachPageRoutes(backend) {
     ['/login', '/signup', '/forgot-password', '/reset-password', '/change-password'],
     controller.authentication,
   );
-  app.get('/admin', controller.admin);
+  app.get(['/admin', '/admin/:section'], controller.admin);
   app.get('/billing', controller.billing);
   app.get('/billing/return', controller.billingReturn);
   app.get('/legal', controller.legal);

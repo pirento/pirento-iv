@@ -1,0 +1,112 @@
+<%# Page shell for the admin panel (/admin/...): vertical side menu, top bar, and the section in `bodyView`. Uses the workspace sidebar styles and shell.js for the phone menu. -%>
+<%
+const base = data.adminBase;
+const menu = [
+  { label: 'Admin panel', items: [
+    { href: '/admin', section: 'dashboard', label: 'Dashboard', icon: 'grid' },
+    { href: '/admin/requests', section: 'requests', label: 'Access requests', icon: 'mail', count: data.stats.requests },
+    { href: '/admin/logins', section: 'logins', label: 'Logins and plans', icon: 'people' },
+    { href: '/admin/businesses', section: 'businesses', label: 'Businesses', icon: 'building' },
+    { href: '/admin/payments', section: 'payments', label: 'Subscription payments', icon: 'rupee' },
+  ] },
+  ...(base ? [{ label: 'Tools', items: [
+    { href: `${base}/team`, label: 'Team access', icon: 'people' },
+    { href: `${base}/organizations`, label: 'Add a business', icon: 'building' },
+    { href: `${base}/security`, label: 'Security activity', icon: 'shield' },
+    { href: `${base}/backups`, label: 'Database backups', icon: 'archive' },
+    { href: `${base}/dashboard_branding`, label: 'Workspace branding', icon: 'settings' },
+  ] }, { label: 'Account', items: [
+    { href: data.workspaceUrl, label: 'Open workspace', icon: 'document' },
+    { href: `${base}/sessions`, label: 'My sessions', icon: 'lock' },
+  ] }] : []),
+];
+-%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title><%= data.pageTitle %> · Pirento INV admin</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0e4d64" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/home.css" />
+    <link rel="stylesheet" href="/css/console.css" />
+    <link rel="stylesheet" href="/css/controls.css" />
+  </head>
+  <body class="admin-page">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="sidebar-overlay" data-sidebar-overlay aria-hidden="true"></div>
+    <aside class="sidebar admin-sidebar" id="workspace-navigation" aria-label="Admin navigation" tabindex="-1">
+      <div class="sidebar-mobile-header">
+        <strong>Navigation</strong>
+        <button class="icon-button" type="button" data-close-sidebar aria-label="Close navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <a class="workspace-brand" href="/admin">
+        <span class="brand-mark">P</span>
+        <span><strong>Pirento INV</strong><small>ADMIN PANEL</small></span>
+      </a>
+      <nav>
+        <% for (const group of menu) { %>
+        <div class="nav-group">
+          <span class="nav-label"><%= group.label %></span>
+          <% for (const item of group.items) { const current = item.section === data.section; %>
+          <a class="nav-item <%= current ? 'active' : '' %>" href="<%= item.href %>" <%- current ? 'aria-current="page"' : '' %>>
+            <span class="nav-icon" aria-hidden="true"><%- helpers.icon(item.icon) %></span><%= item.label %>
+            <% if (item.count) { %><span class="nav-count" aria-label="<%= item.count %> waiting"><%= item.count %></span><% } %>
+          </a>
+          <% } %>
+        </div>
+        <% } %>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="avatar"><%= helpers.initials(data.user.name) %></span
+        ><span><strong><%= data.user.name %></strong><small>Administrator</small></span
+        ><button class="icon-button" type="button" data-logout title="Sign out" aria-label="Sign out">
+          <%- helpers.icon('logout') %>
+        </button>
+      </div>
+    </aside>
+    <div class="workspace-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            class="icon-button mobile-menu"
+            type="button"
+            data-toggle-sidebar
+            aria-label="Open navigation"
+            aria-controls="workspace-navigation"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+          >
+            <%- helpers.icon('menu') %></button
+          ><span class="breadcrumb">Admin panel<span>/</span><strong><%= data.pageTitle %></strong></span>
+        </div>
+        <div class="topbar-right">
+          <span class="today-label"><%= helpers.displayDate(helpers.today()) %></span>
+        </div>
+      </header>
+      <main id="main-content" class="page-content admin-content" tabindex="-1">
+        <% if (data.section !== 'dashboard') { %>
+        <header class="admin-heading">
+          <span class="home-eyebrow home-eyebrow-dark">ADMIN PANEL</span>
+          <h1><%= data.pageTitle %></h1>
+        </header>
+        <% } %>
+        <% if (!data.billingConfigured) { %><div class="alert alert-error" role="status">Razorpay keys are not set on the server (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET), so customers cannot pay yet.</div><% } %>
+        <%- include('../' + bodyView, { data, helpers }) %>
+      </main>
+      <footer class="workspace-footer">
+        <span>Venturecore Solutions Private Limited</span><span>Pirento INV admin panel</span>
+      </footer>
+    </div>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+    <script id="page-data" type="application/json"><%- helpers.json(data) %></script>
+    <script type="module" src="/js/core/shell.js"></script>
+    <script type="module" src="/js/admin/admin.js"></script>
+  </body>
+</html>

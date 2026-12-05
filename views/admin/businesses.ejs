@@ -1,0 +1,18 @@
+<%# Businesses: every business, its owner and number of logins. -%>
+<section class="console-section">
+    <div class="table-scroll" tabindex="0"><table class="console-table">
+      <thead><tr><th scope="col">Business</th><th scope="col">GSTIN</th><th scope="col">Type</th><th scope="col">Owner</th><th scope="col">Logins</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+      <tbody>
+        <% for (const org of data.organizations) { %>
+        <tr>
+          <td><strong><%= org.name %></strong><small><%= org.legalName %></small></td>
+          <td><%= org.gstin || '—' %></td>
+          <td><%= org.customer ? 'Customer' : 'Group' %></td>
+          <td><%= org.owners.join(', ') || '—' %></td>
+          <td><%= org.logins %></td>
+          <td><a href="/workspace/<%= encodeURIComponent(org.id) %>/overview">Open</a></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table></div>
+</section>

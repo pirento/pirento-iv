@@ -1,0 +1,28 @@
+<%# Logins and plans: every login, its businesses, access, plan and paid-until date. Script: /js/admin/admin.js. -%>
+<% const logins = data.people.filter((person) => person.status !== 'pending'); %>
+<%
+const permissionLabels = { full: 'Full access', 'no-delete': 'No delete', view: 'View only', accounts: 'Finance', owner: 'Business owner' };
+const access = (person) => person.role === 'admin' ? 'Administrator' : permissionLabels[person.permission] || 'Full access';
+%>
+<section class="console-section">
+    <div class="table-scroll" tabindex="0"><table class="console-table">
+      <thead><tr><th scope="col">Login</th><th scope="col">Businesses</th><th scope="col">Access</th><th scope="col">Plan</th><th scope="col">Paid until</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <% for (const person of logins) { %>
+        <tr data-login="<%= person.id %>">
+          <td><strong><%= person.name %></strong><small><%= person.email %></small></td>
+          <td><%= person.role === 'admin' ? 'All' : person.businesses.join(', ') || '—' %></td>
+          <td><%= access(person) %></td>
+          <td><% if (person.role === 'admin') { %>Internal<% } else { %>
+            <select data-plan aria-label="Plan for <%= person.name %>">
+              <option value="customer" <%= person.plan === 'customer' ? 'selected' : '' %>>Customer</option>
+              <option value="internal" <%= person.plan !== 'customer' ? 'selected' : '' %>>Internal</option>
+            </select><% } %></td>
+          <td><%= person.plan === 'customer' && person.role !== 'admin' ? (person.paidUntil ? helpers.displayDate(person.paidUntil) : 'Not paid') : '—' %></td>
+          <td><span class="console-badge console-<%= person.status === 'active' ? (person.plan === 'customer' && person.role !== 'admin' && !person.paid ? 'created' : 'paid') : 'expired' %>"><%= person.status === 'active' ? (person.plan === 'customer' && person.role !== 'admin' && !person.paid ? 'Waiting for payment' : 'Active') : 'Disabled' %></span></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table></div>
+    <p class="muted">Change businesses, access levels and passwords on <a href="<%= data.adminBase %>/team">Team access</a>.</p>
+</section>

@@ -1,0 +1,20 @@
+<%# Subscription payments: every Razorpay payment for the yearly plan, newest first. -%>
+<section class="console-section">
+    <% if (!data.payments.length) { %><p class="muted console-empty">No payments yet.</p><% } else { %>
+    <div class="table-scroll" tabindex="0"><table class="console-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Login</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Razorpay payment</th><th scope="col">Valid until</th></tr></thead>
+      <tbody>
+        <% for (const payment of data.payments) { %>
+        <tr>
+          <td><%= helpers.displayDate(payment.paidAt || payment.createdAt) %></td>
+          <td><strong><%= payment.name %></strong><small><%= payment.email %></small></td>
+          <td>₹<%= payment.amount.toLocaleString('en-IN') %></td>
+          <td><span class="console-badge console-<%= payment.status %>"><%= { created: 'Waiting', paid: 'Paid', cancelled: 'Cancelled', expired: 'Expired' }[payment.status] %></span></td>
+          <td><%= payment.paymentId || '—' %></td>
+          <td><%= payment.periodEnd ? helpers.displayDate(payment.periodEnd) : '—' %></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table></div>
+    <% } %>
+</section>

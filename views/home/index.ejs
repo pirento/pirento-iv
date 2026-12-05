@@ -143,34 +143,56 @@ const features = [
 
   <section class="home-request" id="request" aria-labelledby="request-title">
     <div class="home-request-story">
-      <span class="home-eyebrow home-eyebrow-dark">REQUEST ACCESS</span>
+      <span class="home-eyebrow home-eyebrow-dark">REQUEST ACCESS · SIGN IN</span>
       <h2 id="request-title">Get your login.</h2>
-      <p>Send this form once. We check it, and your login ID and password come to your email.</p>
+      <p>Send the request form once. We check it, and your login ID and password come to your email. Already have a login? Use the Sign in tab.</p>
       <ol class="home-steps">
         <li><strong>Send the form</strong><span>Register your business, or join one that already uses Pirento.</span></li>
         <li><strong>We approve it</strong><span>Your business is set up and the login ID and password are emailed.</span></li>
         <li><strong>Sign in and pay</strong><span>Choose your own password, then pay the yearly plan online.</span></li>
       </ol>
     </div>
-    <form id="auth-form" class="home-form stack" data-mode="signup">
-      <div class="alert alert-error" data-form-error hidden role="alert"></div>
-      <div class="alert alert-success" data-auth-success hidden role="status"></div>
-      <fieldset class="home-choice">
-        <legend>What do you need?</legend>
-        <label><input type="radio" name="type" value="new-business" checked /><span>Register my business</span></label>
-        <label><input type="radio" name="type" value="join" /><span>Join an existing business</span></label>
-      </fieldset>
-      <div class="home-form-grid">
-        <label class="field">Full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
-        <label class="field">Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
-        <label class="field"><span>Phone <span class="optional">(optional)</span></span><input type="tel" name="phone" autocomplete="tel" maxlength="20" /></label>
-        <label class="field"><span data-company-label>Business name <span class="optional">(optional)</span></span><input name="company" autocomplete="organization" maxlength="180" /></label>
+    <div class="home-form home-access" data-access-tabs>
+      <div class="home-tabs" role="tablist" aria-label="Request access or sign in">
+        <button type="button" role="tab" id="tab-request" aria-controls="panel-request" aria-selected="true">Request access</button>
+        <button type="button" role="tab" id="tab-signin" aria-controls="panel-signin" aria-selected="false" tabindex="-1">Sign in</button>
       </div>
-      <label class="field" data-gstin-field hidden><span>GSTIN <span class="optional">(optional)</span></span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
-      <label class="field"><span>Message <span class="optional">(optional)</span></span><textarea name="message" rows="3" maxlength="500" placeholder="Your role, or anything the administrator should know"></textarea></label>
-      <button class="button button-primary button-full" type="submit">Send request <span aria-hidden="true">→</span></button>
-      <p class="home-form-note">Already have a login? <a href="/login">Sign in</a></p>
-    </form>
+      <div id="panel-request" role="tabpanel" aria-labelledby="tab-request">
+      <form class="stack" data-mode="signup">
+        <div class="alert alert-error" data-form-error hidden role="alert"></div>
+        <div class="alert alert-success" data-auth-success hidden role="status"></div>
+        <fieldset class="home-choice">
+          <legend>What do you need?</legend>
+          <label><input type="radio" name="type" value="new-business" checked /><span>Register my business</span></label>
+          <label><input type="radio" name="type" value="join" /><span>Join an existing business</span></label>
+        </fieldset>
+        <div class="home-form-grid">
+          <label class="field">Full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
+          <label class="field">Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+          <label class="field"><span>Phone <span class="optional">(optional)</span></span><input type="tel" name="phone" autocomplete="tel" maxlength="20" /></label>
+          <label class="field"><span data-company-label>Business name <span class="optional">(optional)</span></span><input name="company" autocomplete="organization" maxlength="180" /></label>
+        </div>
+        <label class="field" data-gstin-field hidden><span>GSTIN <span class="optional">(optional)</span></span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
+        <label class="field"><span>Message <span class="optional">(optional)</span></span><textarea name="message" rows="3" maxlength="500" placeholder="Your role, or anything the administrator should know"></textarea></label>
+        <button class="button button-primary button-full" type="submit">Send request <span aria-hidden="true">→</span></button>
+      </form>
+      </div>
+      <div id="panel-signin" role="tabpanel" aria-labelledby="tab-signin" hidden>
+      <form class="stack" data-mode="login">
+        <div class="alert alert-error" data-form-error hidden role="alert"></div>
+        <p class="muted">Sign in with the login ID (your email) and password from your approval email.</p>
+        <label class="field">Email address<input type="email" name="email" autocomplete="username" maxlength="254" required /></label>
+        <label class="field">Password
+          <div class="password-field">
+            <input type="password" name="password" autocomplete="current-password" maxlength="256" required /><button class="text-button" type="button" data-password-toggle aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <label class="field" data-two-step hidden>Authentication code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" /><small>Open your authenticator app and enter the 6-digit code.</small></label>
+        <div class="auth-options"><a href="/forgot-password">Forgot password?</a></div>
+        <button class="button button-primary button-full" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+      </div>
+    </div>
   </section>
 
   <%- include('../partials/site-footer') %>

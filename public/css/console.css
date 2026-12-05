@@ -318,3 +318,68 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Admin panel shell (views/layouts/admin.ejs): the workspace sidebar with the home page type. */
+.admin-content {
+  --home-soft: #b8d9e2;
+  --home-rule: #ffffff29;
+}
+.admin-heading {
+  margin-bottom: 8px;
+}
+.admin-heading h1 {
+  margin: 18px 0 0;
+  font-family: var(--heading-font);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.admin-hero {
+  margin-top: 0;
+}
+.nav-count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.admin-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.admin-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.admin-panel h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.admin-panel header a {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.admin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-list li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line, #e3e7e9);
+}
+.admin-list small {
+  color: #5e676b;
+  overflow-wrap: anywhere;
+}

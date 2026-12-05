@@ -344,9 +344,20 @@ export function createPageController(backend) {
     return auth ? user : null;
   };
 
+  // The admin panel's pages, in side-menu order: /admin and /admin/<section>.
+  const adminSections = {
+    dashboard: 'Dashboard',
+    requests: 'Access requests',
+    logins: 'Logins and plans',
+    businesses: 'Businesses',
+    payments: 'Subscription payments',
+  };
   // /admin: the separate admin panel (requests, logins and plans, businesses, subscription payments).
   async function admin(req, res, next) {
     try {
+      const section = req.params.section ?? 'dashboard';
+      if (!Object.hasOwn(adminSections, section))
+        return renderError(res, 404, 'This admin page does not exist.');
       const user = await signedIn(req, res);
       if (!user) return;
       if (user.role !== 'admin')
@@ -396,14 +407,21 @@ export function createPageController(backend) {
         (person) => person.status === 'active' && person.role !== 'admin' && person.plan === 'customer',
       );
       const data = {
-        pageTitle: 'Admin panel',
-        site: 'console',
+        pageTitle: adminSections[section],
+        section,
+        sections: adminSections,
         user,
         workspaceUrl: workspaceUrl(user, organizations),
+        // Workspace tools (Team access, backups...) open in the first business.
+        adminBase: workspaceUrl(user, organizations).replace(/\/overview$/, ''),
         stats: {
           requests: people.filter((person) => person.status === 'pending').length,
           customers: customers.length,
           paid: customers.filter((person) => person.paid).length,
+          // Paid customers whose year ends within 30 days: worth a reminder.
+          ending: customers.filter(
+            (person) => person.paid && Date.parse(person.paidUntil) < time + 30 * 86_400_000,
+          ).length,
           businesses: organizations.length,
           collected: billing.collected,
         },
@@ -426,7 +444,7 @@ export function createPageController(backend) {
         billingConfigured: billing.configured,
       };
       res.set('Cache-Control', 'no-store');
-      return res.render('layouts/public', { data, helpers, bodyView: 'admin/index' });
+      return res.render('layouts/admin', { data, helpers, bodyView: `admin/${section}` });
     } catch (error) {
       next(error);
     }

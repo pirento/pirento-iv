@@ -42,7 +42,9 @@ test(
     const html = await home.text();
     assert.match(html, /id="request"/);
     assert.match(html, /data-mode="signup"/);
-    assert.doesNotMatch(html, /name="password"/, 'no password is chosen on the form');
+    const requestForm = html.slice(html.indexOf('data-mode="signup"'), html.indexOf('data-mode="login"'));
+    assert.match(html, /data-mode="login"/, 'the same card has a Sign in tab');
+    assert.doesNotMatch(requestForm, /name="password"/, 'no password is chosen on the request form');
     const signup = await fetch(`${base}/signup`, { redirect: 'manual' });
     assert.equal(signup.headers.get('location'), '/#request');
 
@@ -296,11 +298,15 @@ test(
     assert.equal(Date.parse((await call('/auth/me', { cookie })).data.user.paidUntil), paidUntil);
 
     // The admin panel lists the business and the payment.
-    const panel = await page('/admin', adminCookie);
-    assert.equal(panel.status, 200);
-    const html = await panel.text();
-    assert.match(html, /Gupta Sweets/);
-    assert.match(html, /pay_test1/);
+    const html = async (path) => {
+      const response = await page(path, adminCookie);
+      assert.equal(response.status, 200);
+      return response.text();
+    };
+    assert.match(await html('/admin'), /pay_test1/);
+    assert.match(await html('/admin/businesses'), /Gupta Sweets/);
+    assert.match(await html('/admin/payments'), /pay_test1/);
+    assert.equal((await page('/admin/unknown', adminCookie)).status, 404);
     assert.equal((await page('/admin', cookie)).status, 403);
 
     // A sign-in from a new device is emailed to the owner.
