@@ -153,10 +153,15 @@
   gap: 10px;
 }
 .table-scroll {
+  /* Holds absolutely positioned screen-reader text inside the scrolled table. */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: #fff;
+}
+.table-scroll + p {
+  margin-top: 12px;
 }
 .console-card .table-scroll {
   border: 0;

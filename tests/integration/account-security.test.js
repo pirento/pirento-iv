@@ -588,7 +588,18 @@ test(
     });
     assert.equal(viewOnly.status, 200, JSON.stringify(viewOnly.data));
     assert.equal(viewOnly.data.permission, 'view');
-    password = viewOnly.data.approval.password;
+    // The emailed password is replaced at the first sign-in before the workspace opens.
+    const emailed = viewOnly.data.approval.password;
+    password = 'PermissionStaffOwn2026!';
+    const first = await request(base, '/login', { method: 'POST', body: { email, password: emailed } });
+    assert.equal(first.data.user.mustChangePassword, true);
+    assert.equal((await api('/customers?organizationId=' + organizationId, first.cookie)).status, 403);
+    const chosen = await request(base, '/password', {
+      method: 'POST',
+      cookie: first.cookie,
+      body: { currentPassword: emailed, newPassword: password },
+    });
+    assert.equal(chosen.status, 200, JSON.stringify(chosen.data));
     let cookie = await staffLogin();
     assert.equal((await api(`/customers?organizationId=${organizationId}`, cookie)).status, 200);
     const blocked = await api('/customers', cookie, 'POST', customer);

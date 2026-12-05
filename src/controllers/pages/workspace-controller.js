@@ -413,7 +413,8 @@ export function createPageController(backend) {
           name: org.name,
           legalName: org.legalName,
           gstin: org.gstin,
-          customer: Boolean(org.createdForUserId) || org.businessType === 'independent',
+          // Made for a customer when its access request was approved; the starting businesses are the group's.
+          customer: Boolean(org.createdForUserId),
           owners: people
             .filter((person) => person.permission === 'owner' && person.organizationIds.includes(org.id))
             .map((person) => person.name),
@@ -442,10 +443,11 @@ export function createPageController(backend) {
         pageTitle: 'Plan & billing',
         site: 'console',
         user,
-        workspaceUrl: workspaceUrl(user, organizations),
         billing: await subscriptions.status(user),
         payment: ['paid', 'pending'].includes(req.query.payment) ? req.query.payment : '',
       };
+      // The workspace opens only once the plan is paid, so the link appears then.
+      data.workspaceUrl = data.billing.paymentRequired ? '' : workspaceUrl(user, organizations);
       res.set('Cache-Control', 'no-store');
       return res.render('layouts/public', { data, helpers, bodyView: 'billing/index' });
     } catch (error) {

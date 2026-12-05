@@ -3,7 +3,7 @@
   <a class="home-wordmark" href="/" aria-label="Pirento home">pirento</a>
   <nav class="home-nav" aria-label="Account">
     <% if (data.user) { %>
-    <% if (data.user.role === 'admin') { %><a class="home-link" href="/admin">Admin panel</a><% } %>
+    <% if (data.user.role === 'admin' && data.pageTitle !== 'Admin panel') { %><a class="home-link home-link-optional" href="/admin">Admin panel</a><% } %>
     <% if (data.workspaceUrl) { %><a class="home-link" href="<%= data.workspaceUrl %>">Workspace</a><% } %>
     <button class="home-signin" type="button" data-logout>Sign out</button>
     <% } else { %>

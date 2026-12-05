@@ -30,6 +30,9 @@ test('real login and mobile navigation open, trap focus and close with Escape', 
   await page.locator('[name="email"]').fill(app.credentials.email);
   await page.locator('[name="password"]').fill(app.credentials.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  // Administrators land on the admin panel and open a business from there.
+  await expect(page).toHaveURL(`${app.base}/admin`);
+  await page.getByRole('link', { name: 'Workspace', exact: true }).click();
   await expect(page).toHaveURL(/\/workspace\/.+\/overview$/);
   const toggle = page.locator('[data-toggle-sidebar]');
   await toggle.click();
@@ -106,7 +109,7 @@ test('password reset redirects and accepts the new password despite blocked toas
   await page.locator('[name="email"]').fill(app.credentials.email);
   await page.locator('[name="password"]').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/workspace\/.+\/overview$/);
+  await expect(page).toHaveURL(`${app.base}/admin`);
 });
 
 test('new decimal invoice agrees across editor, MongoDB, preview and receipts, with a downloadable PDF', async ({
@@ -811,8 +814,10 @@ test('the home page fits a phone and its form sends a request for a new business
     return found;
   });
   expect(problems).toEqual([]);
+  await expect(page.locator('#pricing')).toContainText('₹2,500');
+  await page.getByLabel('Join an existing business').check();
   await expect(page.getByLabel('GSTIN')).toBeHidden();
-  await page.getByLabel('Register a new business').check();
+  await page.getByLabel('Register my business').check();
   await page.getByLabel('Full name').fill('Rohit Verma');
   await page.getByLabel('Email address').fill('rohit@example.test');
   await page.getByLabel('New business name').fill('Verma Traders');
@@ -826,4 +831,48 @@ test('the home page fits a phone and its form sends a request for a new business
     'Verma Traders',
     'new-business',
   ]);
+});
+
+test('an administrator approves a request in the admin panel and its business is created', async ({
+  page,
+  app,
+}) => {
+  await app.backend.db.collection('auth_users').insertOne({
+    id: 'request-browser',
+    name: 'Neha Gupta',
+    email: 'neha@example.test',
+    company: 'Gupta Sweets',
+    password_hash: 'unusable',
+    role: 'staff',
+    status: 'pending',
+    organization_ids: [],
+    access_request: { phone: '', type: 'new-business', gstin: '', message: 'Sweet shop in Agra.' },
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto(`${app.base}/login`);
+  await page.locator('[name="email"]').fill(app.credentials.email);
+  await page.locator('[name="password"]').fill(app.credentials.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(`${app.base}/admin`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const request = page.locator('[data-request="request-browser"]');
+  await expect(request).toContainText('Sweet shop in Agra.');
+  await expect(request.getByLabel('Plan')).toHaveValue('customer');
+  await expect(request.getByLabel('Business', { exact: true })).toBeHidden();
+  await request.getByRole('button', { name: 'Approve and email login' }).click();
+  await expect(request.locator('.alert-success')).toContainText('their business is created');
+  await page.reload();
+  await expect(page.locator('#businesses')).toContainText('Gupta Sweets');
+  await expect(page.locator('#logins')).toContainText('Not paid');
+  const saved = await app.backend.db.collection('auth_users').findOne({ id: 'request-browser' });
+  expect([saved.status, saved.plan, saved.permission, saved.must_change_password]).toEqual([
+    'active',
+    'customer',
+    'owner',
+    true,
+  ]);
+  await page.goto(`${app.base}/legal#refunds`);
+  await expect(page.locator('#refunds')).toContainText('within 7 days');
 });
