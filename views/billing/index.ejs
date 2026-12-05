@@ -2,9 +2,12 @@
 <% const plan = data.billing; const price = '₹' + plan.price.toLocaleString('en-IN'); %>
 <div class="home console">
   <%- include('../partials/site-header', { data }) %>
-  <section class="console-head">
-    <span class="home-eyebrow home-eyebrow-dark">PLAN &amp; BILLING</span>
-    <h1><%= plan.plan === 'customer' ? (plan.paymentRequired ? 'Pay to start using Pirento' : 'Your plan is active') : 'Internal plan' %></h1>
+  <section class="home-hero console-hero" aria-labelledby="billing-title">
+    <div class="home-hero-top">
+      <span class="home-eyebrow">PLAN &amp; BILLING</span>
+      <span class="home-hero-meta"><%= data.user.name %><br /><%= data.user.email %></span>
+    </div>
+    <h1 id="billing-title" class="console-title console-title-small"><%= plan.plan === 'customer' ? (plan.paymentRequired ? 'Pay to start using Pirento INV' : 'Your plan is active') : 'Internal plan' %></h1>
   </section>
   <% if (data.payment === 'paid') { %><div class="alert alert-success" role="status">Payment received. Your plan is active until <%= helpers.displayDate(plan.paidUntil) %>.</div><% } %>
   <% if (data.payment === 'pending') { %><div class="alert alert-error" role="status">We could not confirm the payment yet. If money was taken, it shows here within a few minutes; reload this page.</div><% } %>
@@ -31,7 +34,7 @@
     <section class="console-card">
       <h2>Payments</h2>
       <% if (!plan.payments.length) { %><p class="muted">No payments yet.</p><% } else { %>
-      <div class="table-scroll"><table class="console-table">
+      <div class="table-scroll" tabindex="0"><table class="console-table">
         <thead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Valid until</th></tr></thead>
         <tbody>
           <% for (const payment of plan.payments) { %>

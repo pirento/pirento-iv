@@ -36,8 +36,8 @@ export function attachPageRoutes(backend) {
     res.set('Cache-Control', 'public, max-age=86400');
     res.type('application/manifest+json').send(
       JSON.stringify({
-        name: 'Business Workspace',
-        short_name: 'Billing',
+        name: 'Pirento INV',
+        short_name: 'Pirento INV',
         start_url: '/',
         display: 'standalone',
         background_color: '#fbf1e9',

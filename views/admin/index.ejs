@@ -8,19 +8,21 @@ const access = (person) => person.role === 'admin' ? 'Administrator' : permissio
 %>
 <div class="home console">
   <%- include('../partials/site-header', { data }) %>
-  <section class="console-head">
-    <span class="home-eyebrow home-eyebrow-dark">ADMIN PANEL</span>
-    <h1>Pirento INV</h1>
-    <p class="muted">Approve requests, manage logins and their yearly plans, and see every business and payment.</p>
+  <section class="home-hero console-hero" aria-labelledby="admin-title">
+    <div class="home-hero-top">
+      <span class="home-eyebrow">ADMIN PANEL</span>
+      <span class="home-hero-meta">Signed in as <%= data.user.name %><br /><%= helpers.displayDate(new Date().toISOString()) %></span>
+    </div>
+    <h1 id="admin-title" class="console-title">Pirento <span class="home-accent">INV</span></h1>
+    <p class="console-intro">Approve requests, manage logins and their yearly plans, and see every business and payment.</p>
+    <ul class="console-stats" aria-label="Summary">
+      <li><a href="#requests"><span><%= data.stats.requests %></span>Requests waiting</a></li>
+      <li><a href="#logins"><span><%= data.stats.customers %></span>Customer logins</a></li>
+      <li><a href="#logins"><span><%= data.stats.paid %></span>Paid this year</a></li>
+      <li><a href="#businesses"><span><%= data.stats.businesses %></span>Businesses</a></li>
+      <li><a href="#payments"><span>₹<%= data.stats.collected.toLocaleString('en-IN') %></span>Collected</a></li>
+    </ul>
   </section>
-
-  <ul class="console-stats" aria-label="Summary">
-    <li><span><%= data.stats.requests %></span>Requests waiting</li>
-    <li><span><%= data.stats.customers %></span>Customer logins</li>
-    <li><span><%= data.stats.paid %></span>Paid this year</li>
-    <li><span><%= data.stats.businesses %></span>Businesses</li>
-    <li><span>₹<%= data.stats.collected.toLocaleString('en-IN') %></span>Collected</li>
-  </ul>
   <% if (!data.billingConfigured) { %><div class="alert alert-error" role="status">Razorpay keys are not set on the server (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET), so customers cannot pay yet.</div><% } %>
 
   <section class="console-section" id="requests" aria-labelledby="requests-title">
@@ -76,7 +78,7 @@ const access = (person) => person.role === 'admin' ? 'Administrator' : permissio
 
   <section class="console-section" id="logins" aria-labelledby="logins-title">
     <h2 id="logins-title">Logins and plans</h2>
-    <div class="table-scroll"><table class="console-table">
+    <div class="table-scroll" tabindex="0"><table class="console-table">
       <thead><tr><th scope="col">Login</th><th scope="col">Businesses</th><th scope="col">Access</th><th scope="col">Plan</th><th scope="col">Paid until</th><th scope="col">Status</th></tr></thead>
       <tbody>
         <% for (const person of logins) { %>
@@ -100,7 +102,7 @@ const access = (person) => person.role === 'admin' ? 'Administrator' : permissio
 
   <section class="console-section" id="businesses" aria-labelledby="businesses-title">
     <h2 id="businesses-title">Businesses</h2>
-    <div class="table-scroll"><table class="console-table">
+    <div class="table-scroll" tabindex="0"><table class="console-table">
       <thead><tr><th scope="col">Business</th><th scope="col">GSTIN</th><th scope="col">Type</th><th scope="col">Owner</th><th scope="col">Logins</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
       <tbody>
         <% for (const org of data.organizations) { %>
@@ -120,7 +122,7 @@ const access = (person) => person.role === 'admin' ? 'Administrator' : permissio
   <section class="console-section" id="payments" aria-labelledby="payments-title">
     <h2 id="payments-title">Subscription payments</h2>
     <% if (!data.payments.length) { %><p class="muted console-empty">No payments yet.</p><% } else { %>
-    <div class="table-scroll"><table class="console-table">
+    <div class="table-scroll" tabindex="0"><table class="console-table">
       <thead><tr><th scope="col">Date</th><th scope="col">Login</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Razorpay payment</th><th scope="col">Valid until</th></tr></thead>
       <tbody>
         <% for (const payment of data.payments) { %>

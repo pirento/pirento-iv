@@ -1,5 +1,26 @@
-<%# Home page for signed-out visitors (/): what the app does and the Request access form. Script: /js/auth/auth.js. -%>
+<%# Home page for signed-out visitors (/): what Pirento INV is, everything in it, pricing, questions and the Request access form. Script: /js/auth/auth.js. -%>
 <%
+const price = '₹' + helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN');
+// Everything in the product, by area (the #features section).
+const modules = [
+  ['document', 'Billing', ['Tax invoice, quotation, proforma invoice and delivery challan', 'Credit and debit notes against an invoice', 'Recurring invoices that make themselves every month', '15 ready invoice designs, your logo, letterhead, signature, stamp and payment QR', 'Unit and GST from a list on every line; last bill copied in one tap', 'Share on WhatsApp, email with the PDF, or print']],
+  ['rupee', 'GST', ['GST rate filled from the HSN or SAC code (AI suggestion when it is new)', 'CGST, SGST and IGST worked out from the place of supply', 'GSTR-1 summary and CSV for the month', 'GSTR-2B file matched with your expenses', 'E-invoice and e-way bill JSON files; IRN and signed QR printed on the invoice', 'More than one GST registration per business']],
+  ['mail', 'Payments', ['Razorpay or Cashfree payment link on every invoice', 'Payment recorded by itself when the customer pays online', 'Receipts by cash, UPI, bank or cheque, and part payments', 'Payment reminders sent by email on the dates you choose', 'Customer ledger and statement for every customer', 'Credit limit warning before you bill a customer who owes too much']],
+  ['chart', 'Accounts and reports', ['Finance dashboard: sales, received, outstanding, expenses, profit and GST', 'Expenses with GST, from vendor contacts', 'Reports and stock in hand', 'Excel, PDF and ZIP downloads', 'Bank statement read and matched with AI', 'Every business side by side, or one at a time']],
+  ['building', 'Businesses', ['As many businesses as you run, each with its own numbering', 'Own name, colours, bank details and terms on every document', 'Own SMTP email, Razorpay or Cashfree keys, stored encrypted', 'Contacts, products and services, and business products', 'Switch business from the top of every page']],
+  ['lock', 'Team and security', ['Logins for staff: full access, no delete, view only, Finance or Business owner', 'Each login sees only the businesses it is given', 'Two-step login with an authenticator app', 'Email when your account signs in from a new device', 'Sessions list, sign out other devices, security activity log', 'Automatic database backups']],
+];
+const faqs = [
+  ['What is Pirento INV?', 'An online GST billing and accounts app for Indian businesses. You make invoices and other documents, collect payments, track expenses and see your accounts, for one business or many, from the browser.'],
+  ['Do I need to install anything?', 'No. It works in the browser on a computer, tablet or phone. On a phone you can add it to the home screen and open it like an app.'],
+  ['How much does it cost?', `${price} per login per year, with every feature included. There is no limit on businesses, customers or invoices. Each person who signs in needs their own login.`],
+  ['How do I start?', 'Send the Request access form below. Once we approve it, your business is set up and your login ID and password come to your email. Sign in, choose your own password, pay the yearly plan online and start billing.'],
+  ['How do I pay?', 'Online through Razorpay by UPI, debit or credit card, or net banking. The payment is made to Venturecore Solutions Private Limited and your plan starts as soon as it is confirmed.'],
+  ['Can I manage more than one business?', 'Yes. Add every business you run; each keeps its own GSTIN, numbering, letterhead, bank details and payment keys, and you switch between them from the top of the page.'],
+  ['Can my staff use it?', 'Yes. Each person gets their own login and only the businesses and actions you allow: full access, no delete, view only, Finance or Business owner.'],
+  ['Is my data safe?', 'Each business’s records are visible only to its own logins. Passwords are stored as secure hashes, payment and email keys are encrypted, two-step login is available, and the database is backed up automatically.'],
+  ['Can I get a refund?', 'Yes, in full if you ask within 7 days of paying. See the refund policy for details.'],
+];
 const features = [
   ['rupee', 'Every document', 'Tax invoice, quotation, proforma, delivery challan, and credit and debit notes; unit and GST from a list.'],
   ['sparkle', 'GST from the HSN code', 'Type the HSN code and the AI suggests the right GST rate; add a new customer on the spot.'],
@@ -16,19 +37,18 @@ const features = [
 
   <section class="home-hero" aria-labelledby="home-title">
     <div class="home-hero-top">
-      <span class="home-eyebrow">PIRENTO INV</span>
-      <span class="home-hero-meta">Billing and accounts<br />Venturecore / Pirento group</span>
+      <span class="home-eyebrow">GST BILLING &amp; ACCOUNTS</span>
+      <span class="home-hero-meta">Made in India<br />by Venturecore Solutions</span>
     </div>
-    <h1 id="home-title" class="home-title">
-      <span>Every invoice.</span> <span>Every business.</span> <span class="home-accent">One workspace.</span>
-    </h1>
+    <h1 id="home-title" class="home-title"><span>Pirento</span> <span class="home-accent">INV.</span></h1>
+    <p class="home-tagline">Every invoice. Every business. One workspace.</p>
     <div class="home-intro">
       <p>
         GST billing and accounts for Indian businesses, made by Venturecore Solutions Private Limited. Run the
         invoices, payments and books of every business you own from one place, with every feature included and
         every login seeing only its own business.
       </p>
-      <span class="home-pill"><span class="home-dot" aria-hidden="true"></span>₹<%= helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN') %> per login per year</span>
+      <span class="home-pill"><span class="home-dot" aria-hidden="true"></span><%= price %> per login per year</span>
     </div>
     <div class="home-actions">
       <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
@@ -48,6 +68,45 @@ const features = [
     </ul>
   </section>
 
+  <section class="home-about" id="about" aria-labelledby="about-title">
+    <div>
+      <span class="home-eyebrow home-eyebrow-dark">WHAT IS PIRENTO INV</span>
+      <h2 id="about-title">Billing and books for Indian businesses.</h2>
+    </div>
+    <div>
+      <p>
+        Pirento INV is an online app for GST billing and accounts. Make a tax invoice in under a minute, send it
+        with a payment link, and see it marked paid when the money arrives. Expenses, GST returns, customer
+        balances and reports stay up to date on their own.
+      </p>
+      <p>
+        It was built for the Venturecore / Pirento group to run its own businesses, and is now offered to every
+        business: shops, traders, service firms, contractors, and owners or accountants who run several
+        businesses.
+      </p>
+      <dl class="home-facts">
+        <div><dt>Works on</dt><dd>Computer, tablet and phone, in the browser</dd></div>
+        <div><dt>Businesses</dt><dd>As many as you run, each kept separate</dd></div>
+        <div><dt>Features</dt><dd>Everything included, no tiers</dd></div>
+        <div><dt>Price</dt><dd><%= price %> per login per year</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="home-modules" id="features" aria-labelledby="features-title">
+    <span class="home-eyebrow home-eyebrow-dark">EVERYTHING INSIDE</span>
+    <h2 id="features-title">One app for the whole job.</h2>
+    <div class="home-module-grid">
+      <% for (const [icon, title, items] of modules) { %>
+      <section class="home-module" aria-label="<%= title %>">
+        <span class="home-module-icon"><%- helpers.icon(icon) %></span>
+        <h3><%= title %></h3>
+        <ul><% for (const item of items) { %><li><%= item %></li><% } %></ul>
+      </section>
+      <% } %>
+    </div>
+  </section>
+
   <section class="home-pricing" id="pricing" aria-labelledby="pricing-title">
     <div>
       <span class="home-eyebrow home-eyebrow-dark">PRICING</span>
@@ -63,6 +122,22 @@ const features = [
         <li>Billed by Venturecore Solutions Private Limited</li>
       </ul>
       <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="home-faq" id="faq" aria-labelledby="faq-title">
+    <div>
+      <span class="home-eyebrow home-eyebrow-dark">QUESTIONS</span>
+      <h2 id="faq-title">Before you start.</h2>
+      <p>Anything else? Write to <a href="mailto:support@pirento.com">support@pirento.com</a>.</p>
+    </div>
+    <div class="home-faq-list">
+      <% for (const [question, answer] of faqs) { %>
+      <details>
+        <summary><%= question %></summary>
+        <p><%= answer %><% if (question === 'Can I get a refund?') { %> <a href="/legal#refunds">Refund policy</a><% } %></p>
+      </details>
+      <% } %>
     </div>
   </section>
 
