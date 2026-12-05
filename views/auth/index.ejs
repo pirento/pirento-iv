@@ -21,11 +21,19 @@
     <div class="auth-form-wrap">
       <span class="eyebrow">YOUR WORKSPACE</span>
       <h1><%= data.pageTitle %></h1>
-      <p class="muted"><%= ({ login: 'Enter your account details to continue.', 'forgot-password': 'Enter your account email to request a password reset link.', 'reset-password': 'Choose a new password for your account.' })[data.authView] %></p>
+      <p class="muted"><%= ({ login: 'Enter your account details to continue.', 'forgot-password': 'Enter your account email to request a password reset link.', 'reset-password': 'Choose a new password for your account.', 'change-password': 'Enter the password from your approval email, then choose your own. You need to do this once.' })[data.authView] %></p>
       <form id="auth-form" class="stack" data-mode="<%= data.authView %>">
         <div class="alert alert-error" data-form-error hidden role="alert"></div>
         <div class="alert alert-success" data-auth-success hidden role="status"></div>
-        <% if (data.authView !== 'reset-password') { %><label class="field"
+        <% if (data.authView === 'change-password') { %><label class="field"
+          >Password from the email<input
+            type="password"
+            name="currentPassword"
+            autocomplete="current-password"
+            maxlength="256"
+            required /></label
+        ><% } %>
+        <% if (!['reset-password', 'change-password'].includes(data.authView)) { %><label class="field"
           >Email address<input
             type="email"
             name="email"
@@ -34,7 +42,7 @@
             required /></label
         ><% } %> <% if (data.authView !== 'forgot-password') { %>
         <label class="field"
-          >Password
+          ><%= data.authView === 'login' ? 'Password' : 'New password' %>
           <div class="password-field">
             <input
               type="password"
@@ -69,12 +77,12 @@
         <div class="auth-options"><a href="/forgot-password">Forgot password?</a></div>
         <% } %>
         <button class="button button-primary button-full" type="submit">
-          <%= ({login:'Sign in','forgot-password':'Send reset link','reset-password':'Update password'})[data.authView] %><span aria-hidden="true">→</span>
+          <%= ({login:'Sign in','forgot-password':'Send reset link','reset-password':'Update password','change-password':'Save my password'})[data.authView] %><span aria-hidden="true">→</span>
         </button>
       </form>
       <div class="auth-bottom">
         <% if (data.authView === 'login') { %>New to the workspace?
-        <a href="/#request">Request access</a><% } else { %><a href="/login">Back to sign in</a
+        <a href="/#request">Request access</a><% } else if (data.authView === 'change-password') { %><button class="text-button" type="button" data-sign-out>Sign out</button><% } else { %><a href="/login">Back to sign in</a
         ><% } %>
       </div>
     </div>

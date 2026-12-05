@@ -1,0 +1,156 @@
+<%# Admin panel (/admin): access requests, logins and plans, businesses and subscription payments. Script: /js/admin/admin.js. -%>
+<%
+const base = data.workspaceUrl.replace(/\/overview$/, '');
+const pending = data.people.filter((person) => person.status === 'pending');
+const logins = data.people.filter((person) => person.status !== 'pending');
+const permissionLabels = { full: 'Full access', 'no-delete': 'No delete', view: 'View only', accounts: 'Finance', owner: 'Business owner' };
+const access = (person) => person.role === 'admin' ? 'Administrator' : permissionLabels[person.permission] || 'Full access';
+%>
+<div class="home console">
+  <%- include('../partials/site-header', { data }) %>
+  <section class="console-head">
+    <span class="home-eyebrow home-eyebrow-dark">ADMIN PANEL</span>
+    <h1>Pirento INV</h1>
+    <p class="muted">Approve requests, manage logins and their yearly plans, and see every business and payment.</p>
+  </section>
+
+  <ul class="console-stats" aria-label="Summary">
+    <li><span><%= data.stats.requests %></span>Requests waiting</li>
+    <li><span><%= data.stats.customers %></span>Customer logins</li>
+    <li><span><%= data.stats.paid %></span>Paid this year</li>
+    <li><span><%= data.stats.businesses %></span>Businesses</li>
+    <li><span>₹<%= data.stats.collected.toLocaleString('en-IN') %></span>Collected</li>
+  </ul>
+  <% if (!data.billingConfigured) { %><div class="alert alert-error" role="status">Razorpay keys are not set on the server (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET), so customers cannot pay yet.</div><% } %>
+
+  <section class="console-section" id="requests" aria-labelledby="requests-title">
+    <h2 id="requests-title">Access requests</h2>
+    <% if (!pending.length) { %><p class="muted console-empty">No requests are waiting.</p><% } %>
+    <div class="console-requests">
+      <% for (const person of pending) { const newBusiness = person.request?.type === 'new-business' && person.company; %>
+      <article class="console-card console-request" data-request="<%= person.id %>">
+        <header>
+          <h3><%= person.name %></h3>
+          <span class="console-badge console-created"><%= newBusiness ? 'New business' : 'Join a business' %></span>
+        </header>
+        <dl class="console-facts">
+          <div><dt>Email</dt><dd><%= person.email %></dd></div>
+          <% if (person.request?.phone) { %><div><dt>Phone</dt><dd><%= person.request.phone %></dd></div><% } %>
+          <% if (person.company) { %><div><dt>Business</dt><dd><%= person.company %></dd></div><% } %>
+          <% if (person.request?.gstin) { %><div><dt>GSTIN</dt><dd><%= person.request.gstin %></dd></div><% } %>
+          <div><dt>Asked on</dt><dd><%= helpers.displayDate(person.createdAt) %></dd></div>
+        </dl>
+        <% if (person.request?.message) { %><p class="console-message"><%= person.request.message %></p><% } %>
+        <form class="stack" data-approve-form>
+          <div class="alert alert-error" data-form-error hidden role="alert"></div>
+          <label class="field">Plan
+            <select name="plan">
+              <option value="customer" <%= newBusiness ? 'selected' : '' %>>Customer · ₹<%= helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN') %> per year</option>
+              <option value="internal" <%= newBusiness ? '' : 'selected' %>>Internal (group staff, free)</option>
+            </select>
+          </label>
+          <% if (newBusiness) { %>
+          <label class="console-check"><input type="checkbox" name="createBusiness" checked /> Create “<%= person.company %>” and make <%= person.name %> its Business owner</label>
+          <% } %>
+          <div class="console-join" data-join <%= newBusiness ? 'hidden' : '' %>>
+            <label class="field">Business
+              <select name="organizationId">
+                <% for (const org of data.organizations) { %><option value="<%= org.id %>"><%= org.name %></option><% } %>
+              </select>
+            </label>
+            <label class="field">Access
+              <select name="permission">
+                <% for (const [value, label] of Object.entries(permissionLabels)) { %><option value="<%= value %>" <%= value === 'full' ? 'selected' : '' %>><%= label %></option><% } %>
+              </select>
+            </label>
+          </div>
+          <div class="console-actions">
+            <button class="button button-primary" type="submit">Approve and email login</button>
+            <button class="button" type="button" data-decline>Decline</button>
+          </div>
+        </form>
+      </article>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="console-section" id="logins" aria-labelledby="logins-title">
+    <h2 id="logins-title">Logins and plans</h2>
+    <div class="table-scroll"><table class="console-table">
+      <thead><tr><th scope="col">Login</th><th scope="col">Businesses</th><th scope="col">Access</th><th scope="col">Plan</th><th scope="col">Paid until</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <% for (const person of logins) { %>
+        <tr data-login="<%= person.id %>">
+          <td><strong><%= person.name %></strong><small><%= person.email %></small></td>
+          <td><%= person.role === 'admin' ? 'All' : person.businesses.join(', ') || '—' %></td>
+          <td><%= access(person) %></td>
+          <td><% if (person.role === 'admin') { %>Internal<% } else { %>
+            <select data-plan aria-label="Plan for <%= person.name %>">
+              <option value="customer" <%= person.plan === 'customer' ? 'selected' : '' %>>Customer</option>
+              <option value="internal" <%= person.plan !== 'customer' ? 'selected' : '' %>>Internal</option>
+            </select><% } %></td>
+          <td><%= person.plan === 'customer' && person.role !== 'admin' ? (person.paidUntil ? helpers.displayDate(person.paidUntil) : 'Not paid') : '—' %></td>
+          <td><span class="console-badge console-<%= person.status === 'active' ? (person.plan === 'customer' && person.role !== 'admin' && !person.paid ? 'created' : 'paid') : 'expired' %>"><%= person.status === 'active' ? (person.plan === 'customer' && person.role !== 'admin' && !person.paid ? 'Waiting for payment' : 'Active') : 'Disabled' %></span></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table></div>
+    <p class="muted">Change businesses, access levels and passwords on <a href="<%= base %>/team">Team access</a>.</p>
+  </section>
+
+  <section class="console-section" id="businesses" aria-labelledby="businesses-title">
+    <h2 id="businesses-title">Businesses</h2>
+    <div class="table-scroll"><table class="console-table">
+      <thead><tr><th scope="col">Business</th><th scope="col">GSTIN</th><th scope="col">Type</th><th scope="col">Owner</th><th scope="col">Logins</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+      <tbody>
+        <% for (const org of data.organizations) { %>
+        <tr>
+          <td><strong><%= org.name %></strong><small><%= org.legalName %></small></td>
+          <td><%= org.gstin || '—' %></td>
+          <td><%= org.customer ? 'Customer' : 'Group' %></td>
+          <td><%= org.owners.join(', ') || '—' %></td>
+          <td><%= org.logins %></td>
+          <td><a href="/workspace/<%= encodeURIComponent(org.id) %>/overview">Open</a></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="console-section" id="payments" aria-labelledby="payments-title">
+    <h2 id="payments-title">Subscription payments</h2>
+    <% if (!data.payments.length) { %><p class="muted console-empty">No payments yet.</p><% } else { %>
+    <div class="table-scroll"><table class="console-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Login</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Razorpay payment</th><th scope="col">Valid until</th></tr></thead>
+      <tbody>
+        <% for (const payment of data.payments) { %>
+        <tr>
+          <td><%= helpers.displayDate(payment.paidAt || payment.createdAt) %></td>
+          <td><strong><%= payment.name %></strong><small><%= payment.email %></small></td>
+          <td>₹<%= payment.amount.toLocaleString('en-IN') %></td>
+          <td><span class="console-badge console-<%= payment.status %>"><%= { created: 'Waiting', paid: 'Paid', cancelled: 'Cancelled', expired: 'Expired' }[payment.status] %></span></td>
+          <td><%= payment.paymentId || '—' %></td>
+          <td><%= payment.periodEnd ? helpers.displayDate(payment.periodEnd) : '—' %></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <% if (base) { %>
+  <section class="console-section" aria-labelledby="tools-title">
+    <h2 id="tools-title">Tools</h2>
+    <ul class="console-tools">
+      <li><a href="<%= base %>/team"><%- helpers.icon('people') %>Team access</a></li>
+      <li><a href="<%= base %>/organizations/new"><%- helpers.icon('building') %>Add a business</a></li>
+      <li><a href="<%= base %>/security"><%- helpers.icon('shield') %>Security activity</a></li>
+      <li><a href="<%= base %>/backups"><%- helpers.icon('archive') %>Database backups</a></li>
+      <li><a href="<%= base %>/dashboard_branding"><%- helpers.icon('settings') %>Workspace branding</a></li>
+      <li><a href="<%= base %>/sessions"><%- helpers.icon('lock') %>My sessions</a></li>
+    </ul>
+  </section>
+  <% } %>
+  <%- include('../partials/site-footer') %>
+</div>
+<script type="module" src="/js/admin/admin.js"></script>

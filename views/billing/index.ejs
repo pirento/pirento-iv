@@ -1,0 +1,52 @@
+<%# Plan & billing (/billing): the yearly plan of a customer login and its Razorpay payments. Script: /js/billing/billing.js. -%>
+<% const plan = data.billing; const price = '₹' + plan.price.toLocaleString('en-IN'); %>
+<div class="home console">
+  <%- include('../partials/site-header', { data }) %>
+  <section class="console-head">
+    <span class="home-eyebrow home-eyebrow-dark">PLAN &amp; BILLING</span>
+    <h1><%= plan.plan === 'customer' ? (plan.paymentRequired ? 'Pay to start using Pirento' : 'Your plan is active') : 'Internal plan' %></h1>
+  </section>
+  <% if (data.payment === 'paid') { %><div class="alert alert-success" role="status">Payment received. Your plan is active until <%= helpers.displayDate(plan.paidUntil) %>.</div><% } %>
+  <% if (data.payment === 'pending') { %><div class="alert alert-error" role="status">We could not confirm the payment yet. If money was taken, it shows here within a few minutes; reload this page.</div><% } %>
+  <div class="console-grid">
+    <section class="console-card console-plan">
+      <% if (plan.plan === 'customer') { %>
+      <p class="home-price"><span><%= price %></span> per login / year</p>
+      <dl class="console-facts">
+        <div><dt>Login</dt><dd><%= data.user.email %></dd></div>
+        <div><dt>Status</dt><dd><%= plan.paymentRequired ? (plan.paidUntil ? 'Expired' : 'Not paid yet') : 'Active' %></dd></div>
+        <div><dt>Paid until</dt><dd><%= plan.paidUntil ? helpers.displayDate(plan.paidUntil) : '—' %></dd></div>
+      </dl>
+      <form id="billing-form" class="stack">
+        <div class="alert alert-error" data-form-error hidden role="alert"></div>
+        <% if (!plan.configured) { %><p class="muted">Online payment is being set up. Write to <a href="mailto:support@pirento.com">support@pirento.com</a> to pay.</p><% } else { %>
+        <button class="button button-primary button-full" type="submit"><%= plan.paymentRequired ? 'Pay ' + price + ' with Razorpay' : 'Renew for another year · ' + price %> <span aria-hidden="true">→</span></button>
+        <small class="muted">UPI, card or net banking. Paid to Venturecore Solutions Private Limited. A year is added from the day your current plan ends.</small>
+        <% } %>
+      </form>
+      <% } else { %>
+      <p>Your login (<%= data.user.email %>) is on the internal plan of the Venturecore / Pirento group, so there is nothing to pay.</p>
+      <% } %>
+    </section>
+    <section class="console-card">
+      <h2>Payments</h2>
+      <% if (!plan.payments.length) { %><p class="muted">No payments yet.</p><% } else { %>
+      <div class="table-scroll"><table class="console-table">
+        <thead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Valid until</th></tr></thead>
+        <tbody>
+          <% for (const payment of plan.payments) { %>
+          <tr>
+            <td><%= helpers.displayDate(payment.paidAt || payment.createdAt) %></td>
+            <td>₹<%= payment.amount.toLocaleString('en-IN') %></td>
+            <td><span class="console-badge console-<%= payment.status %>"><%= { created: 'Waiting for payment', paid: 'Paid', cancelled: 'Cancelled', expired: 'Expired' }[payment.status] %></span><% if (payment.url) { %> <a href="<%= payment.url %>" rel="noopener">Pay now</a><% } %></td>
+            <td><%= payment.periodEnd ? helpers.displayDate(payment.periodEnd) : '—' %></td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </section>
+  </div>
+  <%- include('../partials/site-footer') %>
+</div>
+<script type="module" src="/js/billing/billing.js"></script>

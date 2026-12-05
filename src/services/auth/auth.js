@@ -84,6 +84,10 @@ const access = z
     status: z.enum(['pending', 'active', 'disabled']),
     organizationIds: z.array(z.string().min(1).max(120)).max(1000),
     permission: z.enum(STAFF_PERMISSIONS).optional(),
+    // 'customer' logins pay yearly; 'internal' logins (the group's own staff) do not.
+    plan: z.enum(['customer', 'internal']).optional(),
+    // Approving a new-business request: create that business and make the requester its owner.
+    createBusiness: z.boolean().optional(),
   })
   .strict();
 // A login an administrator creates directly (active at once; the administrator shares the password).
@@ -137,6 +141,9 @@ function safeUser(row) {
     status: row.status,
     organizationIds: row.organization_ids,
     permission: row.permission ?? 'full',
+    plan: row.plan ?? 'internal',
+    paidUntil: row.paid_until ?? null,
+    mustChangePassword: Boolean(row.must_change_password),
     twoStepEnabled: Boolean(row.totp_secret),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -213,6 +220,14 @@ export function createAuth(db, options = {}) {
     res.status(403).json({
       error: 'Administrators must turn on two-step login on My sessions before using the workspace.',
       code: 'TWO_STEP_SETUP_REQUIRED',
+    });
+  };
+  // Middleware for /api business routes: a login with an emailed password chooses its own first.
+  const requirePasswordChanged = (_req, res, next) => {
+    if (!res.locals.user?.mustChangePassword) return next();
+    res.status(403).json({
+      error: 'Choose a new password before using the workspace.',
+      code: 'PASSWORD_CHANGE_REQUIRED',
     });
   };
   // Middleware: 403 unless the signed-in user is an administrator.
@@ -358,6 +373,7 @@ export function createAuth(db, options = {}) {
       return;
     }
     const token = randomBytes(32).toString('hex');
+    let newDevice = null;
     // A known password mismatch cannot create a session and must not acquire the
     // exclusive workspace transaction used for successful account changes.
     const authenticated = !matches
@@ -384,13 +400,14 @@ export function createAuth(db, options = {}) {
           const oldToken = sessionToken(req);
           if (oldToken) await db.models.auth.deleteSession(tokenHash(oldToken));
           await db.models.auth.deleteExpiredSessions(now());
-          await security.insertSession(
-            tokenHash(token),
-            row.id,
-            now() + SESSION_MS,
-            now(),
-            deviceLabel(req.get('user-agent')),
-          );
+          const device = deviceLabel(req.get('user-agent'));
+          await security.insertSession(tokenHash(token), row.id, now() + SESSION_MS, now(), device);
+          // Only accounts that signed in before get an alert; their first device is just remembered.
+          const known = latest.known_devices ?? [];
+          if (!known.includes(device)) {
+            await db.models.auth.rememberDevice(device, row.id);
+            if (latest.last_login_at) newDevice = device;
+          }
           await db.models.auth.setLastLogin(new Date(now()).toISOString(), row.id);
           await audit('login', row.id, row.id);
           return safeUser(await userById(row.id));
@@ -412,6 +429,17 @@ export function createAuth(db, options = {}) {
       return;
     }
     res.cookie(COOKIE, token, cookieOptions);
+    if (newDevice && options.sendLoginAlert)
+      try {
+        await options.sendLoginAlert({
+          to: authenticated.email,
+          name: authenticated.name,
+          device: newDevice,
+          at: new Date(now()).toISOString(),
+        });
+      } catch (error) {
+        options.logger?.error?.('login_alert_email_failed', { error });
+      }
     res.json({ user: authenticated });
   });
   router.post('/logout', async (req, res) => {
@@ -579,8 +607,25 @@ export function createAuth(db, options = {}) {
       });
       return;
     }
-    const organizationIds = [...new Set(input.data.organizationIds)];
-    if (input.data.status === 'active' && input.data.role === 'staff' && organizationIds.length === 0) {
+    let organizationIds = [...new Set(input.data.organizationIds)];
+    const createBusiness =
+      input.data.createBusiness === true &&
+      target.status === 'pending' &&
+      input.data.status === 'active' &&
+      input.data.role === 'staff' &&
+      target.access_request?.type === 'new-business' &&
+      Boolean(target.company) &&
+      typeof options.createRequestedBusiness === 'function';
+    if (input.data.createBusiness && !createBusiness) {
+      res.status(400).json({ error: 'Only a pending request for a new business can create one.' });
+      return;
+    }
+    if (
+      !createBusiness &&
+      input.data.status === 'active' &&
+      input.data.role === 'staff' &&
+      organizationIds.length === 0
+    ) {
       res.status(400).json({
         error: 'Assign at least one organization to an active staff account.',
       });
@@ -622,7 +667,18 @@ export function createAuth(db, options = {}) {
           return false;
         }
         const currentPermission = currentTarget.permission ?? 'full';
-        const permission = input.data.permission ?? currentPermission;
+        let permission = input.data.permission ?? currentPermission;
+        if (createBusiness) {
+          if (currentTarget.status !== 'pending') {
+            res.status(409).json({ error: 'This request was already handled. Refresh the page.' });
+            return false;
+          }
+          const business = await options.createRequestedBusiness(currentTarget);
+          organizationIds = [business.id];
+          permission = 'owner';
+        }
+        const plan = input.data.plan ?? currentTarget.plan ?? 'internal';
+        if (plan !== (currentTarget.plan ?? 'internal')) await db.models.auth.setPlan(plan, target.id);
         await db.models.auth.updateAccess(
           input.data.role,
           input.data.status,
@@ -641,7 +697,7 @@ export function createAuth(db, options = {}) {
           await db.models.auth.deleteUserResets(target.id);
         }
         if (issuedHash && currentTarget.status === 'pending' && input.data.status === 'active') {
-          await db.models.auth.updatePassword(issuedHash, new Date(now()).toISOString(), target.id);
+          await db.models.auth.updatePassword(issuedHash, new Date(now()).toISOString(), target.id, true);
           approved = true;
         }
         await audit('access-updated', target.id, actor.id, {
@@ -655,6 +711,7 @@ export function createAuth(db, options = {}) {
             ...input.data,
             organizationIds,
             permission,
+            plan,
           },
         });
         return true;
@@ -671,6 +728,7 @@ export function createAuth(db, options = {}) {
           to: account.email,
           name: account.name,
           password: issuedPassword,
+          plan: account.plan,
         });
         emailed = true;
       } catch (error) {
@@ -896,6 +954,7 @@ export function createAuth(db, options = {}) {
     initializeOwner,
     mutationGuard,
     requireTwoStepSetup,
+    requirePasswordChanged,
     twoStepSetupRequired,
     listUsers: async () => (await db.models.auth.listUsers()).map(safeUser),
     sessionPage: async (req) =>

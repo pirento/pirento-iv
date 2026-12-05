@@ -6,19 +6,13 @@ const features = [
   ['document', 'PDF on the letterhead', 'Every document as a clean PDF with the business’s own logo and letterhead.'],
   ['mail', 'Email in its own name', 'Sent in the business’s own name and colours with the PDF and a Razorpay payment link; payment, reminder and receipt emails go by themselves.'],
   ['chart', 'Finance dashboard', 'Sales, money received, outstanding, expenses, profit and GST for every business; Excel or PDF; bank statements matched with AI.'],
-  ['people', 'Team logins', 'Staff, Finance and Business owner; an owner changes their own business’s settings.'],
+  ['people', 'Team logins', 'Staff, Finance and Business owner; every login sees only its own business.'],
   ['lock', 'Settings kept locked', 'Each business’s SMTP email, Razorpay or Cashfree gateway and OpenAI key, stored encrypted.'],
   ['grid', 'And the rest', 'Customer ledger, payment reminders, recurring invoices, expenses, GSTR-1, reports, stock, e-invoice and e-way bill JSON, backups.'],
 ];
 %>
 <div class="home">
-  <header class="home-header">
-    <a class="home-wordmark" href="/" aria-label="Pirento home">pirento</a>
-    <nav class="home-nav" aria-label="Account">
-      <a class="home-link" href="#request">Request access</a>
-      <a class="home-signin" href="/login">Sign in <span aria-hidden="true">↗</span></a>
-    </nav>
-  </header>
+  <%- include('../partials/site-header', { data }) %>
 
   <section class="home-hero" aria-labelledby="home-title">
     <div class="home-hero-top">
@@ -30,15 +24,15 @@ const features = [
     </h1>
     <div class="home-intro">
       <p>
-        The Venturecore / Pirento group’s billing and accounts app. Every business in the group (A T Elevator,
-        Inzario Space, Shri Sarraf, Pirento Legal and more) runs from one place, and every login sees only what
-        it has been given.
+        GST billing and accounts for Indian businesses, made by Venturecore Solutions Private Limited. Run the
+        invoices, payments and books of every business you own from one place, with every feature included and
+        every login seeing only its own business.
       </p>
-      <span class="home-pill"><span class="home-dot" aria-hidden="true"></span>For the group’s businesses</span>
+      <span class="home-pill"><span class="home-dot" aria-hidden="true"></span>₹<%= helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN') %> per login per year</span>
     </div>
     <div class="home-actions">
       <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
-      <a class="home-button home-button-ghost" href="/login">Sign in</a>
+      <a class="home-button home-button-ghost" href="#pricing">See pricing</a>
     </div>
     <ul class="home-features">
       <% features.forEach(([icon, title, text], index) => { %>
@@ -54,15 +48,33 @@ const features = [
     </ul>
   </section>
 
+  <section class="home-pricing" id="pricing" aria-labelledby="pricing-title">
+    <div>
+      <span class="home-eyebrow home-eyebrow-dark">PRICING</span>
+      <h2 id="pricing-title">One price. Everything included.</h2>
+      <p>No feature tiers and no limit on businesses or invoices. Pay once a year for each person who signs in.</p>
+    </div>
+    <div class="home-price-card">
+      <p class="home-price"><span>₹<%= helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN') %></span> per login / year</p>
+      <ul>
+        <li>All features: invoices, GST, finance dashboard, emails, reminders, reports</li>
+        <li>Unlimited businesses, customers and documents</li>
+        <li>Payment by UPI, card or net banking through Razorpay</li>
+        <li>Billed by Venturecore Solutions Private Limited</li>
+      </ul>
+      <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
   <section class="home-request" id="request" aria-labelledby="request-title">
     <div class="home-request-story">
       <span class="home-eyebrow home-eyebrow-dark">REQUEST ACCESS</span>
       <h2 id="request-title">Get your login.</h2>
-      <p>Send this form once. An administrator checks it, and your login ID and password come to your email.</p>
+      <p>Send this form once. We check it, and your login ID and password come to your email.</p>
       <ol class="home-steps">
-        <li><strong>Send the form</strong><span>Join a business of the group, or register a new business.</span></li>
-        <li><strong>An administrator approves</strong><span>They choose your businesses and what you can do.</span></li>
-        <li><strong>Sign in</strong><span>Use the login ID and password from the email, then change the password.</span></li>
+        <li><strong>Send the form</strong><span>Register your business, or join one that already uses Pirento.</span></li>
+        <li><strong>We approve it</strong><span>Your business is set up and the login ID and password are emailed.</span></li>
+        <li><strong>Sign in and pay</strong><span>Choose your own password, then pay the yearly plan online.</span></li>
       </ol>
     </div>
     <form id="auth-form" class="home-form stack" data-mode="signup">
@@ -70,8 +82,8 @@ const features = [
       <div class="alert alert-success" data-auth-success hidden role="status"></div>
       <fieldset class="home-choice">
         <legend>What do you need?</legend>
-        <label><input type="radio" name="type" value="join" checked /><span>Join a business of the group</span></label>
-        <label><input type="radio" name="type" value="new-business" /><span>Register a new business</span></label>
+        <label><input type="radio" name="type" value="new-business" checked /><span>Register my business</span></label>
+        <label><input type="radio" name="type" value="join" /><span>Join an existing business</span></label>
       </fieldset>
       <div class="home-form-grid">
         <label class="field">Full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
@@ -86,9 +98,6 @@ const features = [
     </form>
   </section>
 
-  <footer class="home-footer">
-    <span>© Venturecore Solutions Private Limited</span>
-    <a href="mailto:support@pirento.com">support@pirento.com</a>
-  </footer>
+  <%- include('../partials/site-footer') %>
 </div>
 <script type="module" src="/js/auth/auth.js"></script>

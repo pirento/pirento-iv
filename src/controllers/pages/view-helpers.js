@@ -190,22 +190,26 @@ function navigation(data) {
         { view: 'integrations', label: 'Payments & email', icon: 'settings' },
       ],
     });
+  // Whole-workspace tools (requests, logins, plans, security, backups) live in the separate admin
+  // panel at /admin; the sidebar keeps only what belongs to the selected business.
   if (data.user.role === 'admin')
     groups.push({
       label: 'Administration',
       items: [
+        { view: 'admin', href: '/admin', label: 'Admin panel', icon: 'shield' },
         { view: 'business_settings', label: 'Business settings', icon: 'settings' },
-        { view: 'dashboard_branding', label: 'Workspace branding', icon: 'settings' },
         { view: 'letterhead', label: 'Letterhead', icon: 'document' },
-        { view: 'team', label: 'Team access', icon: 'people' },
-        { view: 'security', label: 'Security activity', icon: 'shield' },
         { view: 'integrations', label: 'Payments & email', icon: 'settings' },
-        { view: 'backups', label: 'Database backups', icon: 'archive' },
       ],
     });
   groups.push({
     label: 'Account',
-    items: [{ view: 'sessions', label: 'My sessions', icon: 'shield' }],
+    items: [
+      { view: 'sessions', label: 'My sessions', icon: 'shield' },
+      ...(data.user.plan === 'customer' && data.user.role !== 'admin'
+        ? [{ view: 'billing', href: '/billing', label: 'Plan & billing', icon: 'rupee' }]
+        : []),
+    ],
   });
   return groups;
 }

@@ -14,9 +14,10 @@
     <meta name="theme-color" content="#0e4d64" />
     <link rel="stylesheet" href="/css/app.css" />
     <link rel="stylesheet" href="/css/controls.css" />
-    <% if (data.home) { %><link rel="stylesheet" href="/css/home.css" /><% } %>
+    <% if (data.home || data.site) { %><link rel="stylesheet" href="/css/home.css" /><% } %>
+    <% if (data.site === 'console') { %><link rel="stylesheet" href="/css/console.css" /><% } %>
   </head>
-  <body class="public-page<%= data.home ? ' home-page' : '' %>">
+  <body class="public-page<%= data.home || data.site ? ' home-page' : '' %>">
     <%- include('../partials/preview-notice') %>
     <main><%- include('../' + bodyView, { data, helpers }) %></main>
     <div id="toast-region" class="toast-region" aria-live="polite"></div>

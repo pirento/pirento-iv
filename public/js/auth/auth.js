@@ -1,5 +1,5 @@
 /**
- * Login / forgot-password / reset-password page (views/auth/index.ejs) and the Request access form
+ * Login / forgot-password / reset-password / change-password page (views/auth/index.ejs) and the Request access form
  * on the home page (views/home/index.ejs).
  * Shows/hides the password and submits the form to /api/auth/<mode>, then redirects or shows the result.
  * When two-step login is on, the server asks for the authenticator code and the field is shown.
@@ -27,6 +27,7 @@ function syncRequestType() {
   form.querySelector('[data-gstin-field]').hidden = !newBusiness;
 }
 if (mode === 'signup') {
+  syncRequestType();
   form.addEventListener('change', (event) => {
     if (event.target.name === 'type') syncRequestType();
   });
@@ -34,6 +35,10 @@ if (mode === 'signup') {
     event.target.value = event.target.value.toUpperCase();
   });
 }
+document.querySelector('[data-sign-out]')?.addEventListener('click', async () => {
+  await api('/auth/logout', sendJson('POST', {})).catch(() => {});
+  location.replace('/login');
+});
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   showError(form, '');
@@ -62,9 +67,20 @@ form.addEventListener('submit', async (event) => {
       };
     if (mode === 'forgot-password') payload = { email: values.email };
     if (mode === 'reset-password') payload = { token: data.token, password: values.password };
-    const result = await api(`/auth/${mode}`, sendJson('POST', payload));
+    if (mode === 'change-password')
+      payload = { currentPassword: values.currentPassword, newPassword: values.password };
+    const result = await api(
+      mode === 'change-password' ? '/auth/password' : `/auth/${mode}`,
+      sendJson('POST', payload),
+    );
     if (mode === 'login') {
-      location.replace(safeReturn(data.returnTo, '/'));
+      // An emailed password is replaced by the person's own before anything else.
+      location.replace(result.user?.mustChangePassword ? '/change-password' : safeReturn(data.returnTo, '/'));
+      return;
+    }
+    if (mode === 'change-password') {
+      rememberToast('Your password is saved.');
+      location.replace('/');
       return;
     }
     if (mode === 'reset-password') {

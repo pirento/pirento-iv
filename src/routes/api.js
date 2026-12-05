@@ -15,10 +15,11 @@ import { securityHeaders, validateResourceQueries } from '../middleware/http-sec
 import { createAccessGuard } from '../middleware/access.js';
 import { HttpError } from '../middleware/errors.js';
 import { createUsageLimit } from '../middleware/usage-limit.js';
+import { paymentRequired } from '../services/billing/subscriptions.js';
 
 /** Registers all /api middleware and routes on the Express app, in the order shown above. */
 export function registerApiRoutes(app, context) {
-  const { controllers, auth, online, db, environment, errorHandler } = context;
+  const { controllers, auth, subscriptions, now, online, db, environment, errorHandler } = context;
   // Window of the per-login limits on endpoints that call OpenAI or send email.
   const tenMinutes = 10 * 60_000;
   app.use(securityHeaders(environment.NODE_ENV === 'production'));
@@ -54,6 +55,17 @@ export function registerApiRoutes(app, context) {
   app.get('/api/ready', controllers.health.ready);
   if (auth)
     app.use('/api', auth.requireSession, auth.mutationGuard, auth.requireTwoStepSetup, createAccessGuard(db));
+  // The yearly plan can be paid before anything else; every other route needs a chosen
+  // password and, for customer logins, a paid year.
+  if (auth) app.use('/api/billing', auth.requirePasswordChanged, subscriptions.router);
+  if (auth)
+    app.use('/api', auth.requirePasswordChanged, (_req, res, next) => {
+      if (!paymentRequired(res.locals.user, now().getTime())) return next();
+      res.status(402).json({
+        error: 'Your yearly plan is not paid yet. Open Billing to pay and continue.',
+        code: 'PAYMENT_REQUIRED',
+      });
+    });
   if (auth) app.use('/api/backups', auth.requireAdmin);
   app.use('/api', online.router);
   app.get('/api/backups/status', controllers.backups.status);

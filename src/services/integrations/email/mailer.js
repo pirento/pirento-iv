@@ -12,7 +12,7 @@ import { mapAsync } from '../../async-collections.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import nodemailer from 'nodemailer';
-import { balanceDue, DOCUMENT_LABELS } from '../../../../shared/types.js';
+import { balanceDue, COMPANY_NAME, DOCUMENT_LABELS, PLAN_PRICE_RUPEES } from '../../../../shared/types.js';
 import { isIndependentBusiness, organizationFinanceEmail } from '../../../../shared/business-identity.js';
 import { organizationEnvironment } from '../../../config/business-config.js';
 import { readProviderJson } from '../provider-http.js';
@@ -1088,7 +1088,12 @@ export function createMailer(db, options = {}) {
         'An administrator approved your request. Sign in with these details:',
         `Login ID: ${input.to}`,
         `Password: ${input.password}`,
-        'After signing in, change this password from My sessions → Change password.',
+        'When you first sign in you will be asked to choose your own password.',
+        ...(input.plan === 'customer'
+          ? [
+              `Your plan: ₹${PLAN_PRICE_RUPEES.toLocaleString('en-IN')} per login per year, paid online with Razorpay to ${COMPANY_NAME}. The payment page opens after you choose your password.`,
+            ]
+          : []),
       ],
       buttons: input.loginUrl ? [{ label: 'Sign in', href: input.loginUrl, primary: true }] : [],
     });
@@ -1100,6 +1105,41 @@ export function createMailer(db, options = {}) {
         html: emailFrame({
           title,
           preheader: 'Your login ID and password.',
+          brand,
+          body: email.html,
+          hero: email.hero,
+        }),
+        text: email.text,
+      },
+      input.eventKey,
+      null,
+    );
+  }
+  /** Tells the account owner about a sign-in from a device the account has not used before. */
+  async function enqueueLoginAlert(input) {
+    const title = 'New sign-in to your account';
+    const brand = brandOf(null);
+    const when = new Date(input.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const email = compose(brand, {
+      title,
+      kicker: 'Account security',
+      subtitle: input.device,
+      name: input.name,
+      lines: [
+        `Your account (${input.to}) was signed in from ${input.device} on ${when} (India time).`,
+        'If this was you, nothing needs to be done.',
+        'If it was not you, reset your password now and sign out other sessions from My sessions.',
+      ],
+      buttons: input.resetUrl ? [{ label: 'Reset password', href: input.resetUrl, primary: true }] : [],
+    });
+    return await enqueue(
+      'login_alert',
+      input.to,
+      title,
+      {
+        html: emailFrame({
+          title,
+          preheader: `Signed in from ${input.device}.`,
           brand,
           body: email.html,
           hero: email.hero,
@@ -1547,6 +1587,7 @@ export function createMailer(db, options = {}) {
     enqueuePayment,
     enqueuePasswordReset,
     enqueueAccountApproved,
+    enqueueLoginAlert,
     holdCancelledDocument,
     retry,
     processQueue,

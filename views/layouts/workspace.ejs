@@ -48,7 +48,7 @@
         <div class="nav-group">
           <span class="nav-label"><%= group.label %></span>
           <% for (const item of group.items) { %>
-          <a class="nav-item <%= data.route.view === item.view ? 'active' : '' %>" href="<%= helpers.url(data, item.view) %>" <%- data.route.view === item.view ? 'aria-current="page"' : '' %>>
+          <a class="nav-item <%= data.route.view === item.view ? 'active' : '' %>" href="<%= item.href || helpers.url(data, item.view) %>" <%- data.route.view === item.view ? 'aria-current="page"' : '' %>>
             <span class="nav-icon" aria-hidden="true"><%- helpers.icon(item.icon) %></span><%= item.label %>
           </a>
           <% } %>

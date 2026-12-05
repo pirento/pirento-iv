@@ -68,7 +68,14 @@ export function attachPageRoutes(backend) {
   });
   const controller = createPageController(backend);
   app.get('/', controller.home);
-  app.get(['/login', '/signup', '/forgot-password', '/reset-password'], controller.authentication);
+  app.get(
+    ['/login', '/signup', '/forgot-password', '/reset-password', '/change-password'],
+    controller.authentication,
+  );
+  app.get('/admin', controller.admin);
+  app.get('/billing', controller.billing);
+  app.get('/billing/return', controller.billingReturn);
+  app.get('/legal', controller.legal);
   app.get('/workspace/{*path}', controller.workspace);
   app.use(controller.notFound);
   app.use(controller.error);

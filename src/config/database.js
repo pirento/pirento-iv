@@ -57,6 +57,7 @@ export const COLLECTIONS = [
   'credit_notes',
   'stock_adjustments',
   'letterheads',
+  'subscription_payments',
 ];
 
 /**
@@ -182,6 +183,7 @@ async function initializeCollections(context) {
     'credit_notes',
     'stock_adjustments',
     'letterheads',
+    'subscription_payments',
   ];
   for (const name of ids) await index(name, { id: 1 }, { unique: true });
   for (const name of ['customers', 'documents', 'catalog', 'formats', 'business_products'])
@@ -238,6 +240,8 @@ async function initializeCollections(context) {
       partialFilterExpression: { code: { $type: 'string', $gt: '' } },
     },
   );
+  await index('subscription_payments', { user_id: 1, created_at: -1 });
+  await index('subscription_payments', { link_id: 1 }, { unique: true });
   await index('auth_users', { email: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
   for (const name of ['auth_sessions', 'auth_password_resets']) {
     await index(name, { token_hash: 1 }, { unique: true });

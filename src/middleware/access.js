@@ -26,10 +26,13 @@ export function createAccessGuard(db) {
     }
     // Finance logins may still ask the AI helpers on their dashboard to read and match statements.
     const financeHelper = user.permission === 'accounts' && /^\/finance\/ai\//.test(req.path);
+    // Every login pays for its own yearly plan, whatever it may change in the workspace.
+    const ownPlan = req.path === '/billing/checkout';
     if (
       !['GET', 'HEAD'].includes(req.method) &&
       ['view', 'accounts'].includes(user.permission) &&
-      !financeHelper
+      !financeHelper &&
+      !ownPlan
     ) {
       res.status(403).json({
         error: 'Your account can view records but not change them. Ask an administrator for edit access.',
