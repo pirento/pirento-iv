@@ -1,0 +1,221 @@
+<%# Customer business dashboard /workspace/<id>/overview: the business's own header and actions, setup checklist, totals, daily work, recent documents and collections. -%>
+<%
+const summary=data.overview;
+const {received,outstanding,recent,scheduled,monthly}=summary;
+const chartMax=Math.max(1,...monthly.map(month=>month.total));
+const org=data.organization;
+const accent=/^#[0-9a-f]{6}$/i.test(org.accentColor||'')?org.accentColor:'#0e4d64';
+const canEdit=data.user.role==='admin'||!['view','accounts'].includes(data.user.permission);
+const manager=data.user.role==='admin'||data.user.permission==='owner';
+// Setup steps read from the business's own settings; each opens the page that completes it.
+const setup=[
+  ['Business details and GSTIN',Boolean(org.gstin&&org.address),'business_settings'],
+  ['Logo for documents',Boolean(org.logoUrl),'business_settings'],
+  ['Bank account on invoices',Boolean(org.accountNumber&&org.ifsc),'business_settings'],
+  ['Signature on invoices',Boolean(org.signatureImageUrl||org.signature),'business_settings'],
+  ['Online payments for invoices',Boolean(org.paymentGateway&&org.paymentGateway!=='none'),'integrations'],
+];
+const done=setup.filter(step=>step[1]).length;
+const work=[
+  ['invoices','Invoices','document','Bills and tax invoices'],
+  ['quotations','Quotations','document','Estimates for customers'],
+  ['proformas','Proforma invoices','document','Advance bills'],
+  ['shipping','Delivery challans','box','Goods sent out'],
+  ['ledger','Customer ledger','people','Who owes what'],
+  ['reminders','Payment reminders','mail','Follow up dues'],
+  ['expenses','Expenses','archive','Purchases and costs'],
+  ['credit_notes','Credit & debit notes','document','Returns and changes'],
+  ['gst_returns','GST returns','document','GSTR-1 ready data'],
+  ['reports','Reports','chart','Sales, tax and profit'],
+];
+%>
+<section class="biz-hero" style="--biz:<%= accent %>" aria-labelledby="biz-title">
+  <div class="biz-hero-main">
+    <% if(helpers.safeImage(org.logoUrl)){ %><img class="biz-logo" src="<%= org.logoUrl %>" alt="" /><% }else{ %><span class="biz-logo biz-initial" aria-hidden="true"><%= helpers.initials(org.name) %></span><% } %>
+    <div>
+      <span class="biz-greeting">Good to see you, <%= data.user.name.split(' ')[0] %></span>
+      <h1 id="biz-title"><%= org.name %></h1>
+      <p><%= org.gstin ? `GSTIN ${org.gstin}` : 'GSTIN not added yet' %><% if(org.legalName&&org.legalName!==org.name){ %> · <%= org.legalName %><% } %></p>
+    </div>
+  </div>
+  <% if(canEdit){ %>
+  <div class="biz-actions">
+    <a class="button biz-primary" href="<%= helpers.url(data,'invoices','new') %>">+ New invoice</a>
+    <a class="button" href="<%= helpers.url(data,'quotations','new') %>">+ Quotation</a>
+    <a class="button" href="<%= helpers.url(data,'expenses') %>">+ Expense</a>
+    <a class="button" href="<%= helpers.url(data,'customers','new') %>">+ Contact</a>
+  </div>
+  <% } %>
+</section>
+<% if(manager&&done<setup.length){ %>
+<section class="card biz-setup" aria-labelledby="setup-title">
+  <div class="card-header">
+    <div>
+      <h2 id="setup-title">Finish setting up <%= org.name %></h2>
+      <p><%= done %> of <%= setup.length %> done. Your invoices use these details.</p>
+    </div>
+    <div class="biz-progress" role="img" aria-label="<%= done %> of <%= setup.length %> setup steps done"><span style="width:<%= Math.round(done/setup.length*100) %>%"></span></div>
+  </div>
+  <ul class="biz-steps">
+    <% for(const [label,complete,view] of setup){ %>
+    <li class="<%= complete?'done':'' %>"><span aria-hidden="true"><%= complete?'✓':'' %></span><% if(complete){ %><%= label %> <span class="sr-only">(done)</span><% }else{ %><a href="<%= helpers.url(data,view) %>"><%= label %></a><% } %></li>
+    <% } %>
+  </ul>
+</section>
+<% } %>
+<div class="metrics-grid">
+  <div class="metric">
+    <div class="metric-label">Payments received <%- helpers.icon('rupee') %></div>
+    <div class="metric-value"><%= helpers.money(received) %></div>
+    <div class="metric-hint">Across <%= summary.invoiceCount %> invoices</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Outstanding amount <%- helpers.icon('document') %></div>
+    <div class="metric-value"><%= helpers.money(outstanding) %></div>
+    <div class="metric-hint"><%= summary.overdueCount %> overdue invoices</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Open quotations <%- helpers.icon('document') %></div>
+    <div class="metric-value"><%= summary.openQuoteCount %></div>
+    <div class="metric-hint"><%= helpers.money(summary.openQuoteTotal) %> total value</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Active contacts <%- helpers.icon('people') %></div>
+    <div class="metric-value"><%= summary.activeContacts %></div>
+    <div class="metric-hint">Customers, vendors &amp; B2B buyers</div>
+  </div>
+</div>
+<section class="biz-work" aria-labelledby="work-title">
+  <h2 id="work-title">Billing and accounts</h2>
+  <ul>
+    <% for(const [view,label,icon,hint] of work){ %>
+    <li><a href="<%= helpers.url(data,view) %>"><span class="biz-work-icon" aria-hidden="true"><%- helpers.icon(icon) %></span><strong><%= label %></strong><small><%= hint %></small></a></li>
+    <% } %>
+  </ul>
+</section>
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Recent documents</h2>
+          <p>The latest invoices, quotations and delivery records.</p>
+        </div>
+        <a href="<%= helpers.url(data,'invoices') %>" class="text-button">View invoices →</a>
+      </div>
+      <% if(recent.length){ %>
+      <div tabindex="0" role="region" aria-label="Recent documents" class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th class="text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for(const document of recent){ const status=helpers.statusOf(document,data.businessDate); %>
+            <tr>
+              <td>
+                <a href="<%= helpers.url(data,helpers.documentViews[document.kind],'preview',document.id) %>"><strong><%= document.number %></strong></a
+                ><small><%= helpers.DOCUMENT_LABELS[document.kind] %></small>
+              </td>
+              <td><%= document.customerSnapshot.name %></td>
+              <td><%= helpers.displayDate(document.issueDate) %></td>
+              <td><span class="badge badge-<%= status %>"><%= helpers.statusLabel(status) %></span></td>
+              <td class="text-right"><%= document.kind==='delivery_note'?'—':helpers.money(document.totals.total) %></td>
+            </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+      <% }else{ %>
+      <div class="empty-state">
+        <h2>Your first document starts here.</h2>
+        <p>Add a contact and create an invoice or quotation for your business.</p>
+        <a href="<%= helpers.url(data,'customers','new') %>" class="button">Add your first contact</a>
+      </div>
+      <% } %>
+    </section>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Upcoming installments</h2>
+          <p>Scheduled balances in order of due date.</p>
+        </div>
+        <% if(scheduled.length){ %><span class="badge"><%= summary.pendingInstallmentCount %> pending</span
+        ><% } %>
+      </div>
+      <% if(scheduled.length){ %>
+      <div tabindex="0" role="region" aria-label="Upcoming installments" class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice / installment</th>
+              <th>Due date</th>
+              <th>Status</th>
+              <th class="text-right">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for(const row of scheduled.slice(0,8)){ %>
+            <tr>
+              <td>
+                <a href="<%= helpers.url(data,'invoices','payments',row.document.id) %>"><strong><%= row.document.number %></strong></a
+                ><small><%= row.label %> · <%= row.document.customerSnapshot.name %></small>
+              </td>
+              <td><%= helpers.displayDate(row.dueDate) %></td>
+              <td><span class="badge badge-<%= row.status %>"><%= row.status==='overdue'?'Overdue':'Upcoming' %></span></td>
+              <td class="text-right"><%= helpers.money(row.balanceDue) %></td>
+            </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+      <% }else{ %>
+      <p class="muted">No pending installments. Add a payment schedule from an invoice’s Payments page.</p>
+      <% } %>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3>Collections by invoice month</h3>
+          <p>Payments received on invoices issued each month.</p>
+        </div>
+      </div>
+      <div class="chart-bars" role="img" aria-label="Payments received by invoice issue month">
+        <% for(const month of monthly){ %>
+        <div class="chart-column" title="<%= month.label %>: <%= helpers.money(month.total) %>">
+          <div class="bar" style="height:<%= Math.max(2,month.total/chartMax*75) %>px"></div>
+          <span><%= month.label %></span>
+        </div>
+        <% } %>
+      </div>
+    </section>
+    <section class="card">
+      <h3><%= data.organization.name %></h3>
+      <div class="summary-line">
+        <span class="muted">GST registration</span><span><%= data.organization.gstin?'Added':'Not added' %></span>
+      </div>
+      <div class="summary-line">
+        <span class="muted">Catalog items</span><span><%= summary.activeCatalog %> active</span>
+      </div>
+      <div class="summary-line">
+        <span class="muted">Document formats</span
+        ><a href="<%= helpers.url(data,'formats') %>"><%= summary.availableFormats %> available</a>
+      </div>
+      <div class="summary-line">
+        <span class="muted">Pirento INV help</span><a href="mailto:support@pirento.com">support@pirento.com</a>
+      </div>
+      <% if(manager){ %>
+      <div class="summary-line">
+        <a href="<%= helpers.url(data,'business_settings') %>">Business settings</a><a href="<%= helpers.url(data,'team') %>">Team access</a>
+      </div>
+      <% } %>
+    </section>
+  </aside>
+</div>

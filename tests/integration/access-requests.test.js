@@ -297,6 +297,15 @@ test(
     await page(returnUrl(signature), cookie);
     assert.equal(Date.parse((await call('/auth/me', { cookie })).data.user.paidUntil), paidUntil);
 
+    // A customer's business gets its own dashboard, without a switcher for its single business;
+    // the group's businesses keep their dashboard.
+    const dashboard = await (await page(`/workspace/${business.id}/overview`, cookie)).text();
+    assert.match(dashboard, /class="biz-hero"/);
+    assert.doesNotMatch(dashboard, /data-organization-switch/);
+    const group = await (await page('/workspace/at-elevators/overview', adminCookie)).text();
+    assert.doesNotMatch(group, /class="biz-hero"/);
+    assert.match(group, /data-organization-switch/);
+
     // The owner adds a second business of its own, then deletes it; the group's businesses stay.
     const [first] = (await call('/organizations', { cookie })).data;
     const { id: _id, createdForUserId: _owner, ...fields } = first;

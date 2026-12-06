@@ -8,7 +8,7 @@ const modules = [
   ['mail', 'Payments', ['Razorpay or Cashfree payment link on every invoice', 'Payment recorded by itself when the customer pays online', 'Receipts by cash, UPI, bank or cheque, and part payments', 'Payment reminders sent by email on the dates you choose', 'Customer ledger and statement for every customer', 'Credit limit warning before you bill a customer who owes too much']],
   ['chart', 'Accounts and reports', ['Finance dashboard: sales, received, outstanding, expenses, profit and GST', 'Expenses with GST, from vendor contacts', 'Reports and stock in hand', 'Excel, PDF and ZIP downloads', 'Bank statement read and matched with AI', 'Every business side by side, or one at a time']],
   ['building', 'Businesses', ['As many businesses as you run, each with its own numbering', 'Own name, colours, bank details and terms on every document', 'Own SMTP email, Razorpay or Cashfree keys, stored encrypted', 'Contacts, products and services, and business products', 'Switch business from the top of every page']],
-  ['lock', 'Team and security', ['Logins for staff: full access, no delete, view only, Finance or Business owner', 'Each login sees only the businesses it is given', 'Two-step login with an authenticator app', 'Email when your account signs in from a new device', 'Sessions list, sign out other devices, security activity log', 'Automatic database backups']],
+  ['lock', 'Team and security', ['The Business owner adds staff logins: full access, no delete, view only or Finance', 'Each login sees only the businesses it is given', 'Two-step login with an authenticator app', 'Email when your account signs in from a new device', 'Sessions list, sign out other devices, security activity log', 'Automatic database backups']],
 ];
 const faqs = [
   ['What is Pirento INV?', 'An online GST billing and accounts app for Indian businesses. You make invoices and other documents, collect payments, track expenses and see your accounts, for one business or many, from the browser.'],
@@ -17,55 +17,58 @@ const faqs = [
   ['How do I start?', 'Send the Request access form below. Once we approve it, your business is set up and your login ID and password come to your email. Sign in, choose your own password, pay the yearly plan online and start billing.'],
   ['How do I pay?', 'Online through Razorpay by UPI, debit or credit card, or net banking. The payment is made to Venturecore Solutions Private Limited and your plan starts as soon as it is confirmed.'],
   ['Can I manage more than one business?', 'Yes. Add every business you run; each keeps its own GSTIN, numbering, letterhead, bank details and payment keys, and you switch between them from the top of the page.'],
-  ['Can my staff use it?', 'Yes. Each person gets their own login and only the businesses and actions you allow: full access, no delete, view only, Finance or Business owner.'],
+  ['Can my staff use it?', `Yes. As the Business owner you add them yourself from Team access: each gets their own login (${price} per year) and only the businesses and actions you allow: full access, no delete, view only or Finance.`],
   ['Is my data safe?', 'Each business’s records are visible only to its own logins. Passwords are stored as secure hashes, payment and email keys are encrypted, two-step login is available, and the database is backed up automatically.'],
   ['Can I get a refund?', 'Yes, in full if you ask within 7 days of paying. See the refund policy for details.'],
-];
-const features = [
-  ['rupee', 'Every document', 'Tax invoice, quotation, proforma, delivery challan, and credit and debit notes; unit and GST from a list.'],
-  ['sparkle', 'GST from the HSN code', 'Type the HSN code and the AI suggests the right GST rate; add a new customer on the spot.'],
-  ['document', 'PDF on the letterhead', 'Every document as a clean PDF with the business’s own logo and letterhead.'],
-  ['mail', 'Email in its own name', 'Sent in the business’s own name and colours with the PDF and a Razorpay payment link; payment, reminder and receipt emails go by themselves.'],
-  ['chart', 'Finance dashboard', 'Sales, money received, outstanding, expenses, profit and GST for every business; Excel or PDF; bank statements matched with AI.'],
-  ['people', 'Team logins', 'Staff, Finance and Business owner; every login sees only its own business.'],
-  ['lock', 'Settings kept locked', 'Each business’s SMTP email, Razorpay or Cashfree gateway and OpenAI key, stored encrypted.'],
-  ['grid', 'And the rest', 'Customer ledger, payment reminders, recurring invoices, expenses, GSTR-1, reports, stock, e-invoice and e-way bill JSON, backups.'],
 ];
 %>
 <div class="home">
   <%- include('../partials/site-header', { data }) %>
 
   <section class="home-hero" aria-labelledby="home-title">
-    <div class="home-hero-top">
-      <span class="home-eyebrow">GST BILLING &amp; ACCOUNTS</span>
-      <span class="home-hero-meta">Made in India<br />by Venturecore Solutions</span>
-    </div>
-    <h1 id="home-title" class="home-title"><span>Pirento</span> <span class="home-accent">INV.</span></h1>
-    <p class="home-tagline">Every invoice. Every business. One workspace.</p>
-    <div class="home-intro">
-      <p>
-        GST billing and accounts for Indian businesses, made by Venturecore Solutions Private Limited. Run the
-        invoices, payments and books of every business you own from one place, with every feature included and
-        every login seeing only its own business.
-      </p>
-      <span class="home-pill"><span class="home-dot" aria-hidden="true"></span><%= price %> per login per year</span>
-    </div>
-    <div class="home-actions">
-      <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
-      <a class="home-button home-button-ghost" href="#pricing">See pricing</a>
-    </div>
-    <ul class="home-features">
-      <% features.forEach(([icon, title, text], index) => { %>
-      <li class="home-feature">
-        <div class="home-feature-top">
-          <span class="home-icon"><%- helpers.icon(icon) %></span>
-          <span class="home-number"><%= String(index + 1).padStart(2, '0') %></span>
+    <div class="home-hero-grid">
+      <div class="home-hero-copy">
+        <span class="home-eyebrow">GST BILLING &amp; ACCOUNTS · MADE IN INDIA</span>
+        <h1 id="home-title" class="home-title"><span>Pirento</span> <span class="home-accent">INV.</span></h1>
+        <p class="home-tagline">Every invoice. Every business. One workspace.</p>
+        <p class="home-lead">
+          Make GST invoices and quotations, collect payments online, and keep your expenses, GST returns and
+          accounts in one place, for one business or many. Every feature included.
+        </p>
+        <div class="home-actions">
+          <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
+          <a class="home-button home-button-ghost" href="#signin">Sign in</a>
         </div>
-        <h2><%= title %></h2>
-        <p><%= text %></p>
-      </li>
-      <% }) %>
-    </ul>
+        <ul class="home-proof">
+          <li><strong><%= price %></strong> per login per year</li>
+          <li><strong>No limit</strong> on businesses or invoices</li>
+          <li><strong>7-day</strong> full refund</li>
+        </ul>
+      </div>
+      <figure class="home-preview" aria-label="Sample tax invoice made in Pirento INV">
+        <div class="home-preview-bar"><span></span><span></span><span></span><small>Sample invoice</small></div>
+        <div class="home-invoice">
+          <div class="home-invoice-head">
+            <div><strong>Gupta Sweets</strong><small>GSTIN 09ABCDE1234F1Z5 · Agra</small></div>
+            <div class="home-invoice-no"><small>TAX INVOICE</small><strong>GUPI/26-27/014</strong></div>
+          </div>
+          <div class="home-invoice-to"><small>Bill to</small>Sharma Caterers, Mathura</div>
+          <table>
+            <thead><tr><th scope="col">Item</th><th scope="col">HSN</th><th scope="col">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Kaju katli, 10 kg</td><td>1704</td><td>₹9,000</td></tr>
+              <tr><td>Soan papdi, 20 boxes</td><td>1704</td><td>₹4,000</td></tr>
+            </tbody>
+          </table>
+          <dl class="home-invoice-totals">
+            <div><dt>Taxable value</dt><dd>₹13,000</dd></div>
+            <div><dt>CGST 9% + SGST 9%</dt><dd>₹2,340</dd></div>
+            <div class="home-invoice-total"><dt>Total</dt><dd>₹15,340</dd></div>
+          </dl>
+          <div class="home-invoice-paid"><span aria-hidden="true">✓</span> Paid by UPI through the payment link</div>
+        </div>
+      </figure>
+    </div>
   </section>
 
   <section class="home-about" id="about" aria-labelledby="about-title">

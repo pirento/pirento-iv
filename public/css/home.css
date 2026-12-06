@@ -127,12 +127,19 @@ html:has(.home-page),
   line-height: 1.5;
   text-align: right;
 }
+/* Hero: what it is and how to start on the left, a sample invoice on the right. */
+.home-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+}
 .home-title {
-  margin: clamp(32px, 6vw, 64px) 0 clamp(28px, 4vw, 40px);
+  margin: clamp(24px, 4vw, 36px) 0 16px;
   font-family: var(--heading-font);
-  font-size: clamp(56px, 14vw, 168px);
+  font-size: clamp(52px, 8vw, 112px);
   font-weight: 600;
-  line-height: 0.9;
+  line-height: 0.92;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   color: var(--cream);
@@ -144,47 +151,152 @@ html:has(.home-page),
   color: var(--blush);
 }
 .home-tagline {
-  margin: 0 0 clamp(24px, 4vw, 36px);
+  margin: 0 0 18px;
   font-family: var(--heading-font);
-  font-size: clamp(20px, 3vw, 34px);
+  font-size: clamp(18px, 2.2vw, 26px);
   font-weight: 500;
   letter-spacing: -0.01em;
-  text-transform: uppercase;
   color: var(--cream);
 }
-.home-intro {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-}
-.home-intro p {
-  max-width: 560px;
+.home-lead {
+  max-width: 540px;
   color: var(--home-soft);
   font-size: 16px;
   line-height: 1.7;
 }
-.home-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex: 0 0 auto;
-  padding: 9px 16px;
-  border: 1px solid var(--home-rule);
-  border-radius: 999px;
+.home-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--home-rule);
+  list-style: none;
+  color: var(--home-soft);
   font-size: 13px;
 }
-.home-dot {
-  width: 8px;
-  height: 8px;
+.home-proof strong {
+  display: block;
+  color: var(--cream);
+  font-size: 17px;
+}
+.home-preview {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 30px 60px #0a2a3866;
+  transform: rotate(1.2deg);
+}
+.home-preview-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 14px;
+  background: #eef3f5;
+}
+.home-preview-bar span {
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #e0604a;
+  background: #c9d4d9;
+}
+.home-preview-bar small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.home-invoice {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 2.5vw, 26px);
+  font-size: 13px;
+}
+.home-invoice small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.home-invoice-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 3px solid var(--green);
+}
+.home-invoice-head strong {
+  font-size: 16px;
+}
+.home-invoice-no {
+  flex: none;
+  text-align: right;
+}
+.home-invoice-no strong {
+  white-space: nowrap;
+}
+.home-invoice-no small {
+  letter-spacing: 1.5px;
+  font-weight: 700;
+  color: var(--green);
+}
+.home-invoice table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.home-invoice th,
+.home-invoice td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.home-invoice th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.home-invoice th:last-child,
+.home-invoice td:last-child {
+  text-align: right;
+}
+.home-invoice-totals {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  min-width: 220px;
+}
+.home-invoice-totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.home-invoice-totals dt {
+  color: var(--muted);
+}
+.home-invoice-totals dd {
+  margin: 0;
+}
+.home-invoice-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 15px;
+}
+.home-invoice-total dt {
+  color: var(--ink);
+}
+.home-invoice-paid {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #e4f3ea;
+  color: #17603b;
+  font-weight: 600;
 }
 .home-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 32px 0 40px;
+  margin: 28px 0 28px;
 }
 .home-button {
   display: inline-flex;
@@ -214,56 +326,6 @@ html:has(.home-page),
 }
 .home-button-ghost:hover {
   background: #ffffff14;
-}
-
-/* Feature cards: one bordered panel split by thin lines. */
-.home-features {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow: hidden;
-  border: 1px solid var(--home-rule);
-  border-radius: 20px;
-  background: var(--home-rule);
-}
-.home-feature {
-  padding: 28px;
-  background: var(--green);
-}
-.home-feature-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 28px;
-}
-.home-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border: 1px solid #ffffff3d;
-  border-radius: 50%;
-  color: var(--cream);
-}
-.home-number {
-  color: var(--home-soft);
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-.home-feature h2 {
-  margin-bottom: 8px;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-  color: var(--cream);
-}
-.home-feature p {
-  color: var(--home-soft);
-  font-size: 14px;
-  line-height: 1.65;
 }
 
 /* --- What is Pirento INV, everything inside, questions --- */
@@ -605,9 +667,7 @@ html:has(.home-page),
 }
 
 @media (max-width: 1000px) {
-  .home-features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .home-hero-grid,
   .home-request,
   .home-pricing,
   .home-about,
@@ -632,25 +692,19 @@ html:has(.home-page),
     margin-top: 20px;
     border-radius: 22px;
   }
-  .home-hero-top,
-  .home-intro {
+  .home-hero-top {
     flex-direction: column;
     align-items: flex-start;
   }
   .home-hero-meta {
     text-align: left;
   }
-  .home-feature {
-    padding: 20px 16px;
+  .home-preview {
+    transform: none;
   }
-  .home-feature-top {
-    margin-bottom: 18px;
-  }
-  .home-feature h2 {
-    font-size: 16px;
-  }
-  .home-feature p {
-    font-size: 13px;
+  .home-invoice-totals {
+    min-width: 0;
+    width: 100%;
   }
   .home-choice,
   .home-form-grid,
@@ -663,11 +717,6 @@ html:has(.home-page),
   }
   .home-actions .home-button {
     flex: 1 1 auto;
-  }
-}
-@media (max-width: 380px) {
-  .home-features {
-    grid-template-columns: 1fr;
   }
 }
 

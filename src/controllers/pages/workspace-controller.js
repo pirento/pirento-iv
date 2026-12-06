@@ -302,7 +302,8 @@ export function createPageController(backend) {
         }[route.action] || 'workspace/documents';
     } else {
       bodyView = {
-        overview: 'workspace/overview',
+        // The group's businesses keep their dashboard; a customer's business gets its own.
+        overview: data.organization?.createdForUserId ? 'workspace/business-overview' : 'workspace/overview',
         customers: 'contacts/index',
         ledger: route.id ? 'ledger/statement' : 'ledger/index',
         gst_returns: 'gst/gstr1',

@@ -41,14 +41,15 @@ const brandLogo = customer ? data.organization.logoUrl : data.workspaceSettings.
         <% } else { %><span class="brand-mark"><%= helpers.initials(brandName).slice(0, 1) %></span><% } %>
         <span><strong><%= brandName %></strong><small>PIRENTO INV</small></span>
       </a>
-      <label class="organization-switch"
+      <%# The switcher appears only when there is another business to switch to. %>
+      <% if (data.organizations.length > 1) { %><label class="organization-switch"
         >Current business
         <select data-organization-switch aria-label="Switch business">
           <% for (const organization of data.organizations) { %>
           <option value="<%= organization.id %>" <%= organization.id === data.route.organizationId ? 'selected' : '' %>><%= organization.name %></option>
           <% } %>
         </select>
-      </label>
+      </label><% } %>
       <nav>
         <% for (const group of helpers.navigation(data)) { %>
         <div class="nav-group">
