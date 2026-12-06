@@ -1,9 +1,9 @@
 /**
  * Business settings page (views/organizations/index.ejs): tabbed settings form, GST registrations
- * (add/remove), logo/signature/QR uploads and save.
+ * (add/remove), logo/signature/QR uploads and save; Delete on the businesses list.
  */
 
-import { api, sendJson, formValues, showError, setBusy } from '../core/api.js';
+import { api, sendJson, formValues, showError, setBusy, showToast } from '../core/api.js';
 import { getPageData, rememberToast } from '../core/page.js';
 import { bindImageFields } from '../core/images.js';
 import { COMPANY_NAME } from '/shared/types.js';
@@ -171,3 +171,20 @@ if (form) {
     }
   });
 }
+
+// Businesses list: delete a customer's own business (the server refuses one with invoices or receipts).
+document.querySelectorAll('[data-delete-business]').forEach((button) =>
+  button.addEventListener('click', async () => {
+    if (!confirm(`Delete ${button.dataset.name}? Its contacts, products and formats are removed too.`))
+      return;
+    setBusy(button, true, 'Deleting…');
+    try {
+      await api(`/organizations/${encodeURIComponent(button.dataset.deleteBusiness)}`, sendJson('DELETE'));
+      rememberToast('Business deleted.');
+      location.reload();
+    } catch (error) {
+      showToast(error.message, 'error');
+      setBusy(button, false);
+    }
+  }),
+);

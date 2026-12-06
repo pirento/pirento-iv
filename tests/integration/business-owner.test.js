@@ -96,7 +96,10 @@ test(
       status: 403,
       body: { ...editable, name: other.name },
     });
-    await call('/organizations', { method: 'POST', cookie: ownerCookie, status: 403, body: editable });
+    // Adding a business: allowed (as its own independent business), but prefixes stay unique.
+    await call('/organizations', { method: 'POST', cookie: ownerCookie, status: 409, body: editable });
+    // The group's businesses are never deleted, by anyone.
+    await call(`/organizations/${organizationId}`, { method: 'DELETE', cookie: ownerCookie, status: 409 });
     for (const view of ['business_settings', 'letterhead', 'integrations', 'overview'])
       assert.equal((await page(`${organizationId}/${view}`, ownerCookie)).status, 200, view);
     assert.equal((await page(`${organizationId}/team`, ownerCookie)).status, 403);

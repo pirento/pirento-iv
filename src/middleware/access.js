@@ -69,9 +69,11 @@ export function createAccessGuard(db) {
       });
       return;
     }
-    // A Business owner may edit its own business (the id check below); creating businesses stays admin-only.
+    // A Business owner may add businesses and edit or delete its own (the id check below).
     const ownBusinessEdit =
-      user.permission === 'owner' && resource === 'organizations' && req.method === 'PUT';
+      user.permission === 'owner' &&
+      resource === 'organizations' &&
+      (req.method === 'POST' ? !id : ['PUT', 'DELETE'].includes(req.method));
     if (
       ['organizations', 'workspace-settings'].includes(resource) &&
       !['GET', 'HEAD'].includes(req.method) &&

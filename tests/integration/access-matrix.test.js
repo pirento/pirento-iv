@@ -57,7 +57,9 @@ test('each login reaches only what its access level and businesses allow', optio
     ['/api/finance/ai/statement', 'POST', { text: 'Date | Credit' }, [401, 403, 403, 409, 403]],
     [`/api/letterheads/${mine}`, 'PUT', letterhead, [401, 403, 403, 403, 200]],
     [`/api/letterheads/${other}`, 'PUT', letterhead, [401, 403, 403, 403, 403]],
-    ['/api/organizations', 'POST', {}, [401, 403, 403, 403, 403]],
+    // An owner may add a business; this empty one fails validation, after the access check.
+    ['/api/organizations', 'POST', {}, [401, 403, 403, 403, 400]],
+    [`/api/organizations/${other}`, 'DELETE', undefined, [401, 403, 403, 403, 403]],
     ['/api/auth/users', 'POST', {}, [401, 403, 403, 403, 403]],
     [`/workspace/${mine}/finance`, 'GET', undefined, [302, 403, 403, 200, 403]],
     [`/workspace/${other}/finance`, 'GET', undefined, [302, 403, 403, 403, 403]],

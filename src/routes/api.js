@@ -106,6 +106,7 @@ export function registerApiRoutes(app, context) {
   app.get('/api/organizations', controllers.organizations.list);
   app.post('/api/organizations', controllers.organizations.create);
   app.put('/api/organizations/:id', controllers.organizations.update);
+  app.delete('/api/organizations/:id', controllers.organizations.remove);
   app.get('/api/business-products', controllers.businessProducts.list);
   app.post('/api/business-products', controllers.businessProducts.create);
   app.put('/api/business-products/:id', controllers.businessProducts.update);

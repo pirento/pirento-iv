@@ -383,3 +383,12 @@
   color: #5e676b;
   overflow-wrap: anywhere;
 }
+.console-actions {
+  white-space: nowrap;
+}
+.console-actions > * + * {
+  margin-left: 12px;
+}
+.console-danger {
+  color: #b42318;
+}

@@ -1,6 +1,7 @@
 /**
- * Admin panel (views/admin/index.ejs): approves or declines access requests and changes a login's
+ * Admin panel (views/admin/*.ejs): approves or declines access requests and changes a login's
  * plan, through PATCH /api/auth/users/:id. An approval shows the emailed password once.
+ * Businesses page: deletes a customer business (DELETE /api/organizations/:id).
  */
 
 import { api, sendJson, showError, showToast, setBusy } from '../core/api.js';
@@ -93,3 +94,18 @@ for (const select of document.querySelectorAll('[data-plan]')) {
     }
   });
 }
+
+for (const button of document.querySelectorAll('[data-delete-business]'))
+  button.addEventListener('click', async () => {
+    if (!confirm(`Delete ${button.dataset.name}? Its contacts, products and formats are removed too.`))
+      return;
+    setBusy(button, true, 'Deleting…');
+    try {
+      await api(`/organizations/${encodeURIComponent(button.dataset.deleteBusiness)}`, sendJson('DELETE'));
+      button.closest('tr').remove();
+      showToast('Business deleted.');
+    } catch (error) {
+      showToast(error.message, 'error');
+      setBusy(button, false);
+    }
+  });

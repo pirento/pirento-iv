@@ -213,7 +213,10 @@ export function createPageController(backend) {
       user.role !== 'admin' &&
       !(user.permission === 'owner' && ownerViews.has(route.view)) &&
       (adminViews.has(route.view) ||
-        (route.view === 'organizations' && route.action) ||
+        // A Business owner may add a business of its own; editing others' details stays admin-only.
+        (route.view === 'organizations' &&
+          route.action &&
+          !(user.permission === 'owner' && route.action === 'new')) ||
         (route.view === 'recurring' && route.action === 'new'))
     ) {
       return renderError(res, 403, 'Administrator access is required for this page.');
@@ -431,6 +434,7 @@ export function createPageController(backend) {
           name: org.name,
           legalName: org.legalName,
           gstin: org.gstin,
+          invoicePrefix: org.invoicePrefix,
           // Made for a customer when its access request was approved; the starting businesses are the group's.
           customer: Boolean(org.createdForUserId),
           owners: people

@@ -297,6 +297,41 @@ test(
     await page(returnUrl(signature), cookie);
     assert.equal(Date.parse((await call('/auth/me', { cookie })).data.user.paidUntil), paidUntil);
 
+    // The owner adds a second business of its own, then deletes it; the group's businesses stay.
+    const [first] = (await call('/organizations', { cookie })).data;
+    const { id: _id, createdForUserId: _owner, ...fields } = first;
+    const second = (
+      await call('/organizations', {
+        method: 'POST',
+        cookie,
+        status: 201,
+        body: {
+          ...fields,
+          name: 'Gupta Caterers',
+          legalName: 'Gupta Caterers',
+          businessType: 'division',
+          invoicePrefix: 'GCI',
+          quotationPrefix: 'GCQ',
+        },
+      })
+    ).data;
+    assert.equal(second.businessType, 'independent', 'an owner cannot make a group division');
+    assert.equal(second.createdForUserId, approved.id);
+    assert.deepEqual(
+      (await call('/auth/me', { cookie })).data.user.organizationIds.sort(),
+      [business.id, second.id].sort(),
+    );
+    await call('/organizations/at-elevators', { method: 'DELETE', cookie, status: 403 });
+    await call('/organizations/at-elevators', { method: 'DELETE', cookie: adminCookie, status: 409 });
+    await backend.db.collection('expenses').insertOne({ id: 'expense-keep', organizationId: second.id });
+    await call(`/organizations/${second.id}`, { method: 'DELETE', cookie, status: 409 });
+    await backend.db.collection('expenses').deleteOne({ id: 'expense-keep' });
+    await call(`/organizations/${second.id}`, { method: 'DELETE', cookie });
+    assert.equal(await backend.db.collection('organizations').countDocuments({ id: second.id }), 0);
+    assert.equal(await backend.db.collection('formats').countDocuments({ organizationId: second.id }), 0);
+    assert.deepEqual((await call('/auth/me', { cookie })).data.user.organizationIds, [business.id]);
+    await call(`/organizations/${business.id}`, { method: 'DELETE', cookie, status: 409 });
+
     // The admin panel lists the business and the payment.
     const html = async (path) => {
       const response = await page(path, adminCookie);

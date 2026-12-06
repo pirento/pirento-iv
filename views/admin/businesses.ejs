@@ -1,18 +1,34 @@
-<%# Businesses: every business, its owner and number of logins. -%>
-<section class="console-section">
-    <div class="table-scroll" tabindex="0"><table class="console-table">
-      <thead><tr><th scope="col">Business</th><th scope="col">GSTIN</th><th scope="col">Type</th><th scope="col">Owner</th><th scope="col">Logins</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
-      <tbody>
-        <% for (const org of data.organizations) { %>
-        <tr>
-          <td><strong><%= org.name %></strong><small><%= org.legalName %></small></td>
-          <td><%= org.gstin || '—' %></td>
-          <td><%= org.customer ? 'Customer' : 'Group' %></td>
-          <td><%= org.owners.join(', ') || '—' %></td>
-          <td><%= org.logins %></td>
-          <td><a href="/workspace/<%= encodeURIComponent(org.id) %>/overview">Open</a></td>
-        </tr>
-        <% } %>
-      </tbody>
-    </table></div>
+<%# Businesses: the group's own businesses (one organization, kept) and each customer's separate businesses. Script: /js/admin/admin.js (Delete). -%>
+<%
+const groups = [
+  { key: 'group', title: 'Pirento group', note: 'The businesses the group started with, run together as one organization. They are kept and cannot be deleted.', rows: data.organizations.filter((org) => !org.customer) },
+  { key: 'customers', title: 'Customer businesses', note: 'Each customer business is separate: its own GSTIN, formats, invoice numbers, letterhead, payment keys and email. A business without invoices, receipts, notes or expenses can be deleted.', rows: data.organizations.filter((org) => org.customer) },
+];
+%>
+<% for (const group of groups) { %>
+<section class="console-section" aria-labelledby="businesses-<%= group.key %>">
+  <h2 id="businesses-<%= group.key %>"><%= group.title %> <span class="console-badge"><%= group.rows.length %></span></h2>
+  <p class="muted"><%= group.note %></p>
+  <% if (!group.rows.length) { %><p class="muted console-empty">No customer businesses yet.</p><% } else { %>
+  <div class="table-scroll" tabindex="0"><table class="console-table">
+    <thead><tr><th scope="col">Business</th><th scope="col">GSTIN</th><th scope="col">Invoice prefix</th><th scope="col">Owner</th><th scope="col">Logins</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      <% for (const org of group.rows) { const base = `/workspace/${encodeURIComponent(org.id)}`; %>
+      <tr>
+        <td><strong><%= org.name %></strong><small><%= org.legalName %></small></td>
+        <td><%= org.gstin || '—' %></td>
+        <td><%= org.invoicePrefix %></td>
+        <td><%= org.owners.join(', ') || '—' %></td>
+        <td><%= org.logins %></td>
+        <td class="console-actions">
+          <a href="<%= base %>/overview">Open</a>
+          <a href="<%= base %>/organizations/edit/<%= encodeURIComponent(org.id) %>">Edit</a>
+          <% if (org.customer) { %><button class="text-button console-danger" type="button" data-delete-business="<%= org.id %>" data-name="<%= org.name %>">Delete</button><% } %>
+        </td>
+      </tr>
+      <% } %>
+    </tbody>
+  </table></div>
+  <% } %>
 </section>
+<% } %>

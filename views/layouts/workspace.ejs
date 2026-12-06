@@ -1,4 +1,10 @@
 <%# Page shell for /workspace pages: sidebar, business switcher and top bar. Renders `bodyView` (chosen in workspace-controller.js) with { data, helpers }. -%>
+<%
+// A customer's business is its own organization: its name and logo, not the group's, head the workspace.
+const customer = Boolean(data.organization?.createdForUserId);
+const brandName = customer ? data.organization.name : data.workspaceSettings.companyName;
+const brandLogo = customer ? data.organization.logoUrl : data.workspaceSettings.dashboardLogoUrl;
+-%>
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -8,7 +14,7 @@
     <% if (typeof syntheticPreview !== 'undefined' && syntheticPreview) { %>
     <meta name="iv-deployment-mode" content="disposable-synthetic-preview" />
     <% } %>
-    <title><%= data.pageTitle %> · <%= data.workspaceSettings.companyName %></title>
+    <title><%= data.pageTitle %> · <%= brandName %></title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0e4d64" />
@@ -30,10 +36,10 @@
         </button>
       </div>
       <a class="workspace-brand" href="/">
-        <% if (helpers.safeImage(data.workspaceSettings.dashboardLogoUrl)) { %>
-        <img src="<%= data.workspaceSettings.dashboardLogoUrl %>" alt="<%= data.workspaceSettings.companyName %>" />
-        <% } else { %><span class="brand-mark">V</span><% } %>
-        <span><strong><%= data.workspaceSettings.companyName %></strong><small>PIRENTO INV</small></span>
+        <% if (helpers.safeImage(brandLogo)) { %>
+        <img src="<%= brandLogo %>" alt="<%= brandName %>" />
+        <% } else { %><span class="brand-mark"><%= helpers.initials(brandName).slice(0, 1) %></span><% } %>
+        <span><strong><%= brandName %></strong><small>PIRENTO INV</small></span>
       </a>
       <label class="organization-switch"
         >Current business
@@ -57,7 +63,7 @@
       </nav>
       <div class="sidebar-footer">
         <span class="avatar"><%= helpers.initials(data.user.name) %></span
-        ><span><strong><%= data.user.name %></strong><small><%= data.user.role === 'admin' ? 'Administrator' : 'Team member' %></small></span
+        ><span><strong><%= data.user.name %></strong><small><%= data.user.role === 'admin' ? 'Administrator' : data.user.permission === 'owner' ? 'Business owner' : 'Team member' %></small></span
         ><button class="icon-button" type="button" data-logout title="Sign out" aria-label="Sign out">
           <%- helpers.icon('logout') %>
         </button>
@@ -96,7 +102,7 @@
         <%- include('../' + bodyView, { data, helpers }) %>
       </main>
       <footer class="workspace-footer">
-        <span><%= data.workspaceSettings.companyName %></span><span>Business records, kept together.</span>
+        <span><%= brandName %></span><span>Business records, kept together.</span>
       </footer>
     </div>
     <div id="toast-region" class="toast-region" aria-live="polite"></div>

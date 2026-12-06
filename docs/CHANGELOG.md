@@ -4,6 +4,10 @@ Release notes, API contract changes and upgrade instructions for each version, n
 
 ## Unreleased
 
+- **Each customer business runs on its own.** The group's starting businesses (Pirento legal, Pirento ecosystem, AT Facility, A T Elevator, INZARIO SPACE, Shri Sarraf, and any business an administrator adds) form one organization, the Pirento group, and can never be deleted. A business made for a customer (`createdForUserId`) is separate: its own GSTIN, formats, numbering, letterhead, gateway keys and email.
+  - A Business owner login can add more businesses of its own (`POST /api/organizations`, always independent, added to that login) and delete its own customer businesses (`DELETE /api/organizations/:id`). Administrators can delete any customer business. A business with invoices, receipts, notes or expenses is kept for GST (`409`), and an owner cannot delete its only business.
+  - The workspace sidebar, title and footer show a customer business's own name and logo, and its documents show its own email instead of support@pirento.com.
+  - Admin panel → Businesses lists the Pirento group and customer businesses separately, with Edit and Delete.
 - **Admin panel side menu.** `/admin` now has its own vertical side menu (a slide-in menu on phones) with a page per section: Dashboard (`/admin`: totals, requests waiting, plans ending within 30 days, recent payments), Access requests (with a waiting count), Logins and plans, Businesses and Subscription payments (`/admin/<section>`; unknown sections answer 404), plus the workspace tools and Open workspace.
 - **Home page sign-in.** The home page card has two tabs, Request access and Sign in; the header's Sign in opens `/#signin`. `/login` still works.
 - **Sold as a product.** Pirento INV is now sold by Venturecore Solutions Private Limited at **₹2,500 per login per year** (`PLAN_PRICE_RUPEES` in `shared/types.js`), with every feature included and no limit on businesses.
