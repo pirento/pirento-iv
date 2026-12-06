@@ -148,11 +148,11 @@ const faqs = [
     <div class="home-request-story">
       <span class="home-eyebrow home-eyebrow-dark">REQUEST ACCESS · SIGN IN</span>
       <h2 id="request-title">Get your login.</h2>
-      <p>Send the request form once. We check it, and your login ID and password come to your email. Already have a login? Use the Sign in tab.</p>
+      <p>New business? Send the request form once. We check it, and your login ID and password come to your email. Already have a login? Use the Sign in tab.</p>
       <ol class="home-steps">
-        <li><strong>Send the form</strong><span>Register your business, or join one that already uses Pirento.</span></li>
-        <li><strong>We approve it</strong><span>Your business is set up and the login ID and password are emailed.</span></li>
-        <li><strong>Sign in and pay</strong><span>Choose your own password, then pay the yearly plan online.</span></li>
+        <li><strong>Send the form</strong><span>Your name, email and business name; GSTIN if you have it.</span></li>
+        <li><strong>We approve it</strong><span>Your business is set up and your login ID and password are emailed to you.</span></li>
+        <li><strong>Sign in and start</strong><span>Choose your password, pay the yearly plan online, then add your team from Team access.</span></li>
       </ol>
     </div>
     <div class="home-form home-access" data-access-tabs>
@@ -164,19 +164,18 @@ const faqs = [
       <form class="stack" data-mode="signup">
         <div class="alert alert-error" data-form-error hidden role="alert"></div>
         <div class="alert alert-success" data-auth-success hidden role="status"></div>
-        <fieldset class="home-choice">
-          <legend>What do you need?</legend>
-          <label><input type="radio" name="type" value="new-business" checked /><span>Register my business</span></label>
-          <label><input type="radio" name="type" value="join" /><span>Join an existing business</span></label>
-        </fieldset>
+        <p class="home-form-hint">
+          Register your business here. Already part of a business that uses Pirento INV? Ask its owner for a login,
+          then use <a href="#signin">Sign in</a>.
+        </p>
         <div class="home-form-grid">
-          <label class="field">Full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
+          <label class="field">Your full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
           <label class="field">Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+          <label class="field">Business name<input name="company" autocomplete="organization" maxlength="180" required /></label>
           <label class="field"><span>Phone <span class="optional">(optional)</span></span><input type="tel" name="phone" autocomplete="tel" maxlength="20" /></label>
-          <label class="field"><span data-company-label>Business name <span class="optional">(optional)</span></span><input name="company" autocomplete="organization" maxlength="180" /></label>
         </div>
-        <label class="field" data-gstin-field hidden><span>GSTIN <span class="optional">(optional)</span></span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
-        <label class="field"><span>Message <span class="optional">(optional)</span></span><textarea name="message" rows="3" maxlength="500" placeholder="Your role, or anything the administrator should know"></textarea></label>
+        <label class="field"><span>GSTIN <span class="optional">(optional, you can add it later)</span></span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
+        <label class="field"><span>Message <span class="optional">(optional)</span></span><textarea name="message" rows="3" maxlength="500" placeholder="What your business does, or anything we should know"></textarea></label>
         <button class="button button-primary button-full" type="submit">Send request <span aria-hidden="true">→</span></button>
       </form>
       </div>

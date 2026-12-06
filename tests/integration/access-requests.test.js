@@ -58,6 +58,8 @@ test(
       message: 'I run Verma Traders in Lucknow.',
     };
     await call('/auth/signup', { method: 'POST', body: { ...request, company: '' }, status: 400 });
+    // Joining an existing business is not a request: its owner makes the login.
+    await call('/auth/signup', { method: 'POST', body: { ...request, type: 'join' }, status: 400 });
     await call('/auth/signup', {
       method: 'POST',
       body: { ...request, password: 'x'.repeat(12) },

@@ -4,6 +4,7 @@ Release notes, API contract changes and upgrade instructions for each version, n
 
 ## Unreleased
 
+- **Access requests are for new businesses only.** The home page form no longer offers "Join an existing business": someone whose business already uses Pirento INV gets a login from its Business owner (Team access) and signs in. The form asks for name, email and business name (required), phone, GSTIN and a message. API: `POST /api/auth/signup` requires `company` and accepts only `type: 'new-business'` (the default). Requests sent earlier to join a business still show in the admin panel and can be approved as before.
 - **Home page hero** is shorter: product name, what it does, Request access and Sign in, the price, no-limit and refund promises, and a sample GST invoice beside them. The eight feature tiles that repeated the Features section are gone.
 - The **Current business** switcher in the workspace sidebar shows only when the login has more than one business.
 - **Business owners manage their own team.** Business settings → Team access (`/workspace/<id>/team`) lets a Business owner create logins for its own businesses (Full, Edit, View only or Finance access; never owner or administrator), and change a member's access, businesses or status. The login ID and a password are emailed, and the member chooses its own password at first sign-in. Team logins follow the owner's plan: a customer's team pays ₹2,500 per login per year, the group's staff stay free. API: `GET /api/auth/team`, `POST /api/auth/team`, `PATCH /api/auth/team/:id`.

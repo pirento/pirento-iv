@@ -601,51 +601,19 @@ html:has(.home-page),
 .home-form textarea {
   resize: vertical;
 }
-.home-choice {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.home-choice legend {
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.home-choice label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.home-choice label:has(input:checked) {
-  border-color: var(--green);
-  background: var(--green-soft);
-  color: var(--green);
-}
-.home-choice input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--green);
-}
 .home-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
-.home-form-note {
-  color: var(--muted);
+.home-form-hint {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  color: var(--ink);
   font-size: 13px;
-  text-align: center;
+  line-height: 1.55;
 }
 .home-footer-links {
   display: flex;
@@ -706,7 +674,6 @@ html:has(.home-page),
     min-width: 0;
     width: 100%;
   }
-  .home-choice,
   .home-form-grid,
   .home-module-grid,
   .home-facts {

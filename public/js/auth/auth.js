@@ -9,16 +9,6 @@ import { api, sendJson, formValues, showError, setBusy } from '../core/api.js';
 import { getPageData, safeReturn, rememberToast } from '../core/page.js';
 const data = getPageData();
 
-// Request form on the home page: a new business needs its name, and may give its GSTIN.
-function syncRequestType(form) {
-  const newBusiness = form.elements.type?.value === 'new-business';
-  form.elements.company.required = newBusiness;
-  form.querySelector('[data-company-label]').innerHTML = newBusiness
-    ? 'New business name'
-    : 'Business name <span class="optional">(optional)</span>';
-  form.querySelector('[data-gstin-field]').hidden = !newBusiness;
-}
-
 function bindForm(form) {
   const mode = form.dataset.mode;
   form.querySelector('[data-password-toggle]')?.addEventListener('click', (event) => {
@@ -28,15 +18,10 @@ function bindForm(form) {
     event.currentTarget.textContent = visible ? 'Hide' : 'Show';
     event.currentTarget.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
   });
-  if (mode === 'signup') {
-    syncRequestType(form);
-    form.addEventListener('change', (event) => {
-      if (event.target.name === 'type') syncRequestType(form);
-    });
+  if (mode === 'signup')
     form.elements.gstin.addEventListener('input', (event) => {
       event.target.value = event.target.value.toUpperCase();
     });
-  }
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     showError(form, '');
@@ -59,7 +44,6 @@ function bindForm(form) {
           email: values.email,
           phone: values.phone,
           company: values.company,
-          type: values.type,
           gstin: values.gstin,
           message: values.message,
         };
@@ -92,7 +76,6 @@ function bindForm(form) {
       notice.textContent = result.message;
       notice.hidden = false;
       form.reset();
-      if (mode === 'signup') syncRequestType(form);
     } catch (error) {
       if (mode === 'login' && error.code === 'TWO_STEP_REQUIRED') {
         form.querySelector('[data-two-step]').hidden = false;

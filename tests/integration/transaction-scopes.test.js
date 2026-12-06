@@ -848,6 +848,7 @@ test(
     const staff = {
       name: 'Scoped receipt reviewer',
       email: 'scope-staff@example.test',
+      company: 'Scope Test',
       password: 'ScopedStaffValidation2026!',
     };
     const fixture = await createFixture(t, {

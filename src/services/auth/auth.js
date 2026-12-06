@@ -45,8 +45,9 @@ const signup = z
       .trim()
       .regex(/^[0-9+\-\s()]{0,20}$/, 'Enter a valid phone number.')
       .default(''),
-    company: z.string().trim().max(180).default(''),
-    type: z.enum(['join', 'new-business']).default('join'),
+    company: z.string().trim().min(1, 'Enter the name of your business.').max(180).default(''),
+    // Every request is for a new business; people joining one get their login from its owner.
+    type: z.literal('new-business').default('new-business'),
     gstin: z
       .string()
       .trim()
@@ -55,10 +56,7 @@ const signup = z
       .default(''),
     message: z.string().trim().max(500).default(''),
   })
-  .strict()
-  .refine((value) => value.type === 'join' || value.company, {
-    message: 'Enter the name of the new business.',
-  });
+  .strict();
 // A readable one-time password for an approved request (16 characters).
 const temporaryPassword = () => randomBytes(12).toString('base64url');
 const login = z

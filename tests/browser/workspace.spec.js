@@ -807,7 +807,7 @@ test('the home page fits a phone and its form sends a request for a new business
   const problems = await page.evaluate(() => {
     const found = [];
     if (document.documentElement.scrollWidth > window.innerWidth) found.push('scrolls sideways');
-    for (const el of document.querySelectorAll('button, a.home-button, a.home-signin, .home-choice label')) {
+    for (const el of document.querySelectorAll('button, a.home-button, a.home-signin')) {
       const box = el.getBoundingClientRect();
       if (box.width && !el.closest('[hidden]') && box.height < 40)
         found.push(`${el.textContent.trim().slice(0, 30)} is ${Math.round(box.height)}px`);
@@ -817,12 +817,11 @@ test('the home page fits a phone and its form sends a request for a new business
   expect(problems).toEqual([]);
   await expect(page.locator('#pricing')).toContainText('₹2,500');
   const request = page.locator('[data-mode="signup"]');
-  await request.getByLabel('Join an existing business').check();
-  await expect(request.getByLabel('GSTIN')).toBeHidden();
-  await request.getByLabel('Register my business').check();
-  await request.getByLabel('Full name').fill('Rohit Verma');
+  // Only a new business requests access; someone joining one is pointed to Sign in.
+  await expect(request).toContainText('Ask its owner for a login');
+  await request.getByLabel('Your full name').fill('Rohit Verma');
   await request.getByLabel('Email address').fill('rohit@example.test');
-  await request.getByLabel('New business name').fill('Verma Traders');
+  await request.getByLabel('Business name').fill('Verma Traders');
   await request.getByLabel('GSTIN').fill('09aajcv6240p1zl');
   await expect(request.getByLabel('GSTIN')).toHaveValue('09AAJCV6240P1ZL');
   await request.getByRole('button', { name: 'Send request' }).click();
