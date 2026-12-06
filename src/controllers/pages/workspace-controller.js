@@ -56,7 +56,7 @@ const adminViews = new Set([
   'integrations',
 ]);
 // Admin pages a Business owner login may open for its own business.
-const ownerViews = new Set(['business_settings', 'letterhead', 'integrations']);
+const ownerViews = new Set(['business_settings', 'letterhead', 'integrations', 'team']);
 // Document screens share one ordered set; the order matches the former single documents.css cascade.
 const documentStyles = [
   'documents/editor',
@@ -321,7 +321,8 @@ export function createPageController(backend) {
         catalog: 'catalog/index',
         business_products: 'business-products/index',
         formats: 'formats/index',
-        team: 'team/index',
+        // A Business owner gets its own team page (its businesses only).
+        team: !auth || user.role === 'admin' ? 'team/index' : 'team/owner',
         sessions: 'security/sessions',
         security: 'security/activity',
         backups: 'backups/index',

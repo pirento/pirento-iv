@@ -100,9 +100,8 @@ test(
     await call('/organizations', { method: 'POST', cookie: ownerCookie, status: 409, body: editable });
     // The group's businesses are never deleted, by anyone.
     await call(`/organizations/${organizationId}`, { method: 'DELETE', cookie: ownerCookie, status: 409 });
-    for (const view of ['business_settings', 'letterhead', 'integrations', 'overview'])
+    for (const view of ['business_settings', 'letterhead', 'integrations', 'team', 'overview'])
       assert.equal((await page(`${organizationId}/${view}`, ownerCookie)).status, 200, view);
-    assert.equal((await page(`${organizationId}/team`, ownerCookie)).status, 403);
     assert.equal((await page('pipeline2-legal/overview', ownerCookie)).status, 403);
     await call('/integrations/pipeline2-legal/settings', { cookie: ownerCookie, status: 403 });
 
@@ -261,5 +260,64 @@ test(
     });
     assert.deepEqual(cleared.data.settings.SMTP_PASSWORD, { set: false, end: '' });
     assert.equal(cleared.data.settings.SMTP_USER, 'billing@elevator.example');
+
+    // The owner makes its own team logins, for its own business only.
+    const member = { name: 'Ravi Accountant', email: 'ravi@elevator.example', permission: 'no-delete' };
+    await call('/auth/team', {
+      method: 'POST',
+      cookie: ownerCookie,
+      status: 403,
+      body: { ...member, organizationIds: ['pipeline2-legal'] },
+    });
+    await call('/auth/team', {
+      method: 'POST',
+      cookie: ownerCookie,
+      status: 400,
+      body: { ...member, permission: 'owner', organizationIds: [organizationId] },
+    });
+    const made = (
+      await call('/auth/team', {
+        method: 'POST',
+        cookie: ownerCookie,
+        status: 201,
+        body: { ...member, organizationIds: [organizationId] },
+      })
+    ).data;
+    assert.equal(made.permission, 'no-delete');
+    assert.equal(made.plan, 'internal', "the group owner's team does not pay");
+    assert.match(made.approval.password, /^[\w-]{16}$/);
+    const listedTeam = (await call('/auth/team', { cookie: ownerCookie })).data;
+    // Staff an administrator gave this business are the owner's team too.
+    assert.deepEqual(listedTeam.map((row) => row.email).sort(), [
+      'elevator-staff@example.test',
+      'ravi@elevator.example',
+    ]);
+    assert.equal(listedTeam[0].password_hash, undefined);
+    // The member signs in with the emailed password and must choose its own first.
+    const memberLogin = await call('/auth/login', {
+      method: 'POST',
+      body: { email: member.email, password: made.approval.password },
+    });
+    assert.equal(memberLogin.data.user.mustChangePassword, true);
+    // Staff and other people's logins are out of reach.
+    await call('/auth/team', { cookie: memberLogin.cookie, status: 403 });
+    const adminId = (await call('/auth/me', { cookie: admin })).data.user.id;
+    await call(`/auth/team/${adminId}`, {
+      method: 'PATCH',
+      cookie: ownerCookie,
+      status: 404,
+      body: { status: 'disabled', organizationIds: [organizationId], permission: 'view' },
+    });
+    const disabled = await call(`/auth/team/${made.id}`, {
+      method: 'PATCH',
+      cookie: ownerCookie,
+      body: { status: 'disabled', organizationIds: [organizationId], permission: 'view' },
+    });
+    assert.deepEqual([disabled.data.status, disabled.data.permission], ['disabled', 'view']);
+    await call('/auth/login', {
+      method: 'POST',
+      status: 401,
+      body: { email: member.email, password: made.approval.password },
+    });
   },
 );

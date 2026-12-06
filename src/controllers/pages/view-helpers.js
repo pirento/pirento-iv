@@ -188,6 +188,7 @@ function navigation(data) {
         { view: 'business_settings', label: 'Business settings', icon: 'settings' },
         { view: 'letterhead', label: 'Letterhead', icon: 'document' },
         { view: 'integrations', label: 'Payments & email', icon: 'settings' },
+        { view: 'team', label: 'Team access', icon: 'people' },
       ],
     });
   // Whole-workspace tools (requests, logins, plans, security, backups) live in the separate admin

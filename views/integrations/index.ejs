@@ -30,7 +30,7 @@ const support = helpers.organizationSupportEmail(organization);
       <div class="mg-identity-grid">
         <div><small>Legal business</small><strong><%= organization.legalName %></strong></div>
         <div><small>Support</small><strong><%= support || 'Not set' %></strong></div>
-        <div><small>Business type</small><strong><%= independent ? 'Independent business' : 'Venturecore division' %></strong></div>
+        <div><small>Business type</small><strong><%= organization.createdForUserId ? 'Your own business' : independent ? 'Independent business' : 'Venturecore division' %></strong></div>
       </div>
     </div>
     <button class="button secondary" type="button" data-refresh>Refresh status</button>
@@ -69,7 +69,7 @@ const support = helpers.organizationSupportEmail(organization);
           <details>
             <summary>Connection instructions</summary>
             <p>
-              <%= independent ? `${organization.name} uses its own credentials; it never inherits the Venturecore payment account.` : 'These organization-specific settings can override the shared Venturecore account. If no organization override is set, this division uses the shared credentials.' %> Add credentials in the hosting server settings, then restart the
+              <%= independent ? `${organization.name} uses its own credentials${organization.createdForUserId ? '' : '; it never inherits the Venturecore payment account'}.` : 'These organization-specific settings can override the shared Venturecore account. If no organization override is set, this division uses the shared credentials.' %> Add credentials in the hosting server settings, then restart the
               application.
             </p>
             <div class="mg-env-list" data-payment-env>
@@ -134,7 +134,7 @@ const support = helpers.organizationSupportEmail(organization);
           <summary>Connection instructions</summary>
           <p>
             Verify your sending domain with Resend, then add this business’s API key and sender address in the
-            hosting server settings. <%= independent ? 'This independent business does not inherit the Venturecore sender or email credentials.' : 'Without an organization-specific override, this division uses the shared Venturecore sender.' %>
+            hosting server settings. <%= independent ? organization.createdForUserId ? 'This business sends from its own address.' : 'This independent business does not inherit the Venturecore sender or email credentials.' : 'Without an organization-specific override, this division uses the shared Venturecore sender.' %>
           </p>
           <div class="mg-env-list" data-email-env>
             <code><%= prefix %>_RESEND_API_KEY</code><code><%= prefix %>_EMAIL_FROM</code

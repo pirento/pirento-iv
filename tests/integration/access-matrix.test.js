@@ -64,7 +64,10 @@ test('each login reaches only what its access level and businesses allow', optio
     [`/workspace/${mine}/finance`, 'GET', undefined, [302, 403, 403, 200, 403]],
     [`/workspace/${other}/finance`, 'GET', undefined, [302, 403, 403, 403, 403]],
     [`/workspace/${mine}/integrations`, 'GET', undefined, [302, 403, 403, 403, 200]],
-    [`/workspace/${mine}/team`, 'GET', undefined, [302, 403, 403, 403, 403]],
+    // A Business owner manages its own team; staff never do.
+    [`/workspace/${mine}/team`, 'GET', undefined, [302, 403, 403, 403, 200]],
+    [`/workspace/${other}/team`, 'GET', undefined, [302, 403, 403, 403, 403]],
+    ['/api/auth/team', 'GET', undefined, [401, 403, 403, 403, 200]],
     [`/workspace/${other}/overview`, 'GET', undefined, [302, 403, 403, 302, 403]],
   ];
   for (const [path, method, body, expected] of cases)
