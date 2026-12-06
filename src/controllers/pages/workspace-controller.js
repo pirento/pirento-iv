@@ -9,6 +9,7 @@
 
 import { helpers } from './view-helpers.js';
 import { readWorkspaceRoute, safeWorkspaceReturn } from '../../../public/js/core/workspace-route.js';
+import { paymentRequired } from '../../services/billing/subscriptions.js';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
@@ -55,7 +56,7 @@ const adminViews = new Set([
   'integrations',
 ]);
 // Admin pages a Business owner login may open for its own business.
-const ownerViews = new Set(['business_settings', 'letterhead', 'integrations']);
+const ownerViews = new Set(['business_settings', 'letterhead', 'integrations', 'team']);
 // Document screens share one ordered set; the order matches the former single documents.css cascade.
 const documentStyles = [
   'documents/editor',
@@ -117,9 +118,16 @@ function rememberedOrganization(req) {
 // A Finance login (staff with the 'accounts' access level) sees only the finance dashboard.
 const financeOnly = (user) => user.role !== 'admin' && user.permission === 'accounts';
 
+/** Where a signed-in login must go before the workspace: its own password first, then its yearly plan. */
+function accountGate(user, time) {
+  if (user.mustChangePassword) return '/change-password';
+  if (paymentRequired(user, time)) return '/billing';
+  return null;
+}
+
 /** Returns the Express handlers used by src/routes/pages.js: home, authentication, workspace, notFound, error. */
 export function createPageController(backend) {
-  const { app, auth } = backend;
+  const { app, auth, subscriptions, db } = backend;
   const sessionUser = (req) =>
     auth
       ? auth.getSessionUser(req)
@@ -148,7 +156,15 @@ export function createPageController(backend) {
 
   async function home(req, res) {
     const user = await sessionUser(req);
-    if (!user) return res.redirect('/login');
+    if (!user)
+      return res.render('layouts/public', {
+        data: { pageTitle: 'Billing and accounts', home: true },
+        helpers,
+        bodyView: 'home/index',
+      });
+    const gate = accountGate(user, Date.now());
+    if (gate) return res.redirect(gate);
+    if (user.role === 'admin' && !auth?.twoStepSetupRequired(user)) return res.redirect('/admin');
     const data = await app.locals.workspaceData(user, undefined, { view: 'home' });
     const remembered = rememberedOrganization(req);
     const selected = data.organizations.find((org) => org.id === remembered) || data.organization;
@@ -158,16 +174,20 @@ export function createPageController(backend) {
 
   async function authentication(req, res) {
     const authView = req.path.slice(1);
+    // Access requests are made with the form on the home page.
+    if (authView === 'signup') return res.redirect('/#request');
     const user = await sessionUser(req);
-    if (user && ['login', 'signup'].includes(authView))
+    if (authView === 'change-password' && !user?.mustChangePassword)
+      return res.redirect(user ? '/' : '/login');
+    if (user && authView === 'login')
       return res.redirect(safeWorkspaceReturn(String(req.query.returnTo || '')) || '/');
     const data = {
       authView,
       pageTitle: {
         login: 'Welcome back',
-        signup: 'Create your account',
         'forgot-password': 'Reset your password',
         'reset-password': 'Set a new password',
+        'change-password': 'Choose your password',
       }[authView],
       returnTo: safeWorkspaceReturn(String(req.query.returnTo || '')) || '',
       token:
@@ -180,6 +200,8 @@ export function createPageController(backend) {
   async function workspace(req, res) {
     const user = await sessionUser(req);
     if (!user) return res.redirect(`/login?returnTo=${encodeURIComponent(req.originalUrl)}`);
+    const gate = accountGate(user, Date.now());
+    if (gate) return res.redirect(gate);
     const [path, search = ''] = req.originalUrl.split('?');
     const route = readWorkspaceRoute(path, search);
     if (!route || route.view === 'not_found')
@@ -191,7 +213,10 @@ export function createPageController(backend) {
       user.role !== 'admin' &&
       !(user.permission === 'owner' && ownerViews.has(route.view)) &&
       (adminViews.has(route.view) ||
-        (route.view === 'organizations' && route.action) ||
+        // A Business owner may add a business of its own; editing others' details stays admin-only.
+        (route.view === 'organizations' &&
+          route.action &&
+          !(user.permission === 'owner' && route.action === 'new')) ||
         (route.view === 'recurring' && route.action === 'new'))
     ) {
       return renderError(res, 403, 'Administrator access is required for this page.');
@@ -277,7 +302,8 @@ export function createPageController(backend) {
         }[route.action] || 'workspace/documents';
     } else {
       bodyView = {
-        overview: 'workspace/overview',
+        // The group's businesses keep their dashboard; a customer's business gets its own.
+        overview: data.organization?.createdForUserId ? 'workspace/business-overview' : 'workspace/overview',
         customers: 'contacts/index',
         ledger: route.id ? 'ledger/statement' : 'ledger/index',
         gst_returns: 'gst/gstr1',
@@ -296,7 +322,8 @@ export function createPageController(backend) {
         catalog: 'catalog/index',
         business_products: 'business-products/index',
         formats: 'formats/index',
-        team: 'team/index',
+        // A Business owner gets its own team page (its businesses only).
+        team: !auth || user.role === 'admin' ? 'team/index' : 'team/owner',
         sessions: 'security/sessions',
         security: 'security/activity',
         backups: 'backups/index',
@@ -310,8 +337,180 @@ export function createPageController(backend) {
     return res.render('layouts/workspace', { data, helpers, bodyView, stylesheets });
   }
 
+  // A business the signed-in login can open, for the "Workspace" link of the admin and billing pages.
+  const workspaceUrl = (user, organizations) => {
+    const first = organizations.find((org) => user.role === 'admin' || user.organizationIds.includes(org.id));
+    return first ? `/workspace/${encodeURIComponent(first.id)}/overview` : '';
+  };
+  const signedIn = async (req, res) => {
+    const user = auth ? await sessionUser(req) : null;
+    if (!auth) renderError(res, 403, 'Accounts are not enabled on this server.');
+    else if (!user) res.redirect('/login');
+    return auth ? user : null;
+  };
+
+  // The admin panel's pages, in side-menu order: /admin and /admin/<section>.
+  const adminSections = {
+    dashboard: 'Dashboard',
+    requests: 'Access requests',
+    logins: 'Logins and plans',
+    businesses: 'Businesses',
+    payments: 'Subscription payments',
+  };
+  // /admin: the separate admin panel (requests, logins and plans, businesses, subscription payments).
+  async function admin(req, res, next) {
+    try {
+      const section = req.params.section ?? 'dashboard';
+      if (!Object.hasOwn(adminSections, section))
+        return renderError(res, 404, 'This admin page does not exist.');
+      const user = await signedIn(req, res);
+      if (!user) return;
+      if (user.role !== 'admin')
+        return renderError(res, 403, 'Administrator access is required for this page.');
+      if (auth.twoStepSetupRequired(user)) return res.redirect('/');
+      const [users, organizations, billing] = await Promise.all([
+        auth.listUsers(),
+        db.models.organizations.list(),
+        subscriptions.overview(),
+      ]);
+      const time = Date.now();
+      const names = Object.fromEntries(organizations.map((org) => [org.id, org.name]));
+      const people = users.map(
+        ({
+          id,
+          name,
+          email,
+          company,
+          request,
+          role,
+          status,
+          organizationIds,
+          permission,
+          plan,
+          paidUntil,
+          createdAt,
+          lastLoginAt,
+        }) => ({
+          id,
+          name,
+          email,
+          company,
+          request,
+          role,
+          status,
+          organizationIds,
+          permission,
+          plan,
+          paidUntil,
+          createdAt,
+          lastLoginAt,
+          businesses: organizationIds.map((orgId) => names[orgId]).filter(Boolean),
+          paid: Date.parse(paidUntil ?? '') > time,
+        }),
+      );
+      const customers = people.filter(
+        (person) => person.status === 'active' && person.role !== 'admin' && person.plan === 'customer',
+      );
+      const data = {
+        pageTitle: adminSections[section],
+        section,
+        sections: adminSections,
+        user,
+        workspaceUrl: workspaceUrl(user, organizations),
+        // Workspace tools (Team access, backups...) open in the first business.
+        adminBase: workspaceUrl(user, organizations).replace(/\/overview$/, ''),
+        stats: {
+          requests: people.filter((person) => person.status === 'pending').length,
+          customers: customers.length,
+          paid: customers.filter((person) => person.paid).length,
+          // Paid customers whose year ends within 30 days: worth a reminder.
+          ending: customers.filter(
+            (person) => person.paid && Date.parse(person.paidUntil) < time + 30 * 86_400_000,
+          ).length,
+          businesses: organizations.length,
+          collected: billing.collected,
+        },
+        people,
+        organizations: organizations.map((org) => ({
+          id: org.id,
+          name: org.name,
+          legalName: org.legalName,
+          gstin: org.gstin,
+          invoicePrefix: org.invoicePrefix,
+          // Made for a customer when its access request was approved; the starting businesses are the group's.
+          customer: Boolean(org.createdForUserId),
+          owners: people
+            .filter((person) => person.permission === 'owner' && person.organizationIds.includes(org.id))
+            .map((person) => person.name),
+          logins: people.filter(
+            (person) => person.role === 'admin' || person.organizationIds.includes(org.id),
+          ).length,
+        })),
+        payments: billing.payments,
+        billingConfigured: billing.configured,
+      };
+      res.set('Cache-Control', 'no-store');
+      return res.render('layouts/admin', { data, helpers, bodyView: `admin/${section}` });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // /billing: a customer login's yearly plan and payments.
+  async function billing(req, res, next) {
+    try {
+      const user = await signedIn(req, res);
+      if (!user) return;
+      if (user.mustChangePassword) return res.redirect('/change-password');
+      const organizations = await db.models.organizations.list();
+      const data = {
+        pageTitle: 'Plan & billing',
+        site: 'console',
+        user,
+        billing: await subscriptions.status(user),
+        payment: ['paid', 'pending'].includes(req.query.payment) ? req.query.payment : '',
+      };
+      // The workspace opens only once the plan is paid, so the link appears then.
+      data.workspaceUrl = data.billing.paymentRequired ? '' : workspaceUrl(user, organizations);
+      res.set('Cache-Control', 'no-store');
+      return res.render('layouts/public', { data, helpers, bodyView: 'billing/index' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Razorpay sends the payer back here; the payment is confirmed with Razorpay before it counts.
+  async function billingReturn(req, res) {
+    try {
+      const paid = await subscriptions.confirmReturn(req.query);
+      return res.redirect(`/billing?payment=${paid ? 'paid' : 'pending'}`);
+    } catch (error) {
+      app.locals.reportError?.(error, req, 502);
+      return res.redirect('/billing?payment=pending');
+    }
+  }
+
+  // /legal: terms, privacy, refunds and contact (Razorpay asks for these on the selling website).
+  async function legal(req, res) {
+    const user = auth ? await sessionUser(req) : null;
+    return res.render('layouts/public', {
+      data: {
+        pageTitle: 'Terms and policies',
+        site: 'legal',
+        user: user ? { name: user.name, role: user.role } : null,
+        workspaceUrl: user ? '/' : '',
+      },
+      helpers,
+      bodyView: 'legal/index',
+    });
+  }
+
   return {
     home,
+    admin,
+    billing,
+    billingReturn,
+    legal,
     authentication,
     workspace,
     notFound: (_req, res) => renderError(res, 404, 'Check the address or return to your workspace.'),

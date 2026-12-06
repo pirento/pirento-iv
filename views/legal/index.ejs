@@ -1,0 +1,55 @@
+<%# Terms, privacy, refund and contact page (/legal), linked from every site footer. -%>
+<% const price = '₹' + helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN'); %>
+<div class="home">
+  <%- include('../partials/site-header', { data }) %>
+  <article class="home-legal">
+    <span class="home-eyebrow home-eyebrow-dark">POLICIES</span>
+    <h1>Terms and policies</h1>
+    <p class="muted">Pirento INV is a product of Venturecore Solutions Private Limited (“we”, “us”). These terms apply to everyone who uses it.</p>
+
+    <section id="terms" aria-labelledby="terms-title">
+      <h2 id="terms-title">Terms of use</h2>
+      <ul>
+        <li>Access is given after we approve a request made on this website. Each login belongs to one person; do not share it.</li>
+        <li>Customer logins pay <%= price %> per login per year, in advance, through Razorpay. The year starts on the day of payment, or on the day the previous year ends if you renew early. Prices include no hidden charges; any change is announced before your next renewal.</li>
+        <li>When a year is not paid, the login cannot open the workspace until it is paid. Your records are kept and are available again after payment.</li>
+        <li>You are responsible for the documents you issue, including their GST details. The app helps you prepare them; it is not tax or legal advice.</li>
+        <li>We may suspend a login that is misused, shared, or used for anything unlawful.</li>
+        <li>These terms are governed by the laws of India.</li>
+      </ul>
+    </section>
+
+    <section id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Privacy policy</h2>
+      <ul>
+        <li>We keep what you give us to run the service: your name, email, phone and business details, and the records you create (customers, products, invoices, payments, expenses).</li>
+        <li>Each business’s records are visible only to the logins given that business, and to our administrators for support.</li>
+        <li>Passwords are stored only as secure hashes. Payment, email and AI keys you save are stored encrypted.</li>
+        <li>Card, UPI and bank details for the yearly plan are handled by Razorpay; we never see or store them.</li>
+        <li>We send emails about your account (approval, sign-in alerts, password resets) and the emails you ask the app to send. We do not sell your data.</li>
+        <li>To close your account and delete your data, write to support@pirento.com.</li>
+      </ul>
+    </section>
+
+    <section id="refunds" aria-labelledby="refunds-title">
+      <h2 id="refunds-title">Cancellation and refund policy</h2>
+      <ul>
+        <li>You can stop using the service at any time; the plan simply is not renewed.</li>
+        <li>A yearly payment can be refunded in full if you ask within 7 days of paying. After 7 days the year is not refundable.</li>
+        <li>A duplicate or wrong charge is always refunded in full.</li>
+        <li>Approved refunds go back to the original payment method through Razorpay within 7 working days.</li>
+        <li>This is a software service: nothing is shipped or delivered physically. Access starts as soon as the payment is confirmed.</li>
+      </ul>
+    </section>
+
+    <section id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Contact us</h2>
+      <dl class="home-legal-contact">
+        <div><dt>Company</dt><dd>Venturecore Solutions Private Limited</dd></div>
+        <div><dt>Email</dt><dd><a href="mailto:support@pirento.com">support@pirento.com</a></dd></div>
+      </dl>
+      <p class="muted">We answer within 2 working days.</p>
+    </section>
+  </article>
+  <%- include('../partials/site-footer') %>
+</div>

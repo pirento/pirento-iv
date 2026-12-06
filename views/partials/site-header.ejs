@@ -1,0 +1,17 @@
+<%# Top bar of the site pages (home, legal) and the admin panel and billing pages. -%>
+<header class="home-header">
+  <a class="home-wordmark" href="/">Pirento <span>INV</span></a>
+  <nav class="home-nav" aria-label="Account">
+    <% if (data.user) { %>
+    <% if (data.user.role === 'admin' && data.pageTitle !== 'Admin panel') { %><a class="home-link home-link-optional" href="/admin">Admin panel</a><% } %>
+    <% if (data.workspaceUrl) { %><a class="home-link" href="<%= data.workspaceUrl %>">Workspace</a><% } %>
+    <button class="home-signin" type="button" data-logout>Sign out</button>
+    <% } else { %>
+    <a class="home-link home-link-optional" href="/#features">Features</a>
+    <a class="home-link home-link-optional" href="/#pricing">Pricing</a>
+    <a class="home-link home-link-optional" href="/#faq">FAQ</a>
+    <a class="home-link home-link-optional" href="/#request">Request access</a>
+    <a class="home-signin" href="/#signin">Sign in <span aria-hidden="true">↗</span></a>
+    <% } %>
+  </nav>
+</header>

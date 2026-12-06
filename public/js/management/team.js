@@ -139,8 +139,44 @@ if (data.user.role === 'admin') {
     card.querySelector('[data-access-hint]').textContent = hint;
   }
 
+  // What the person asked for on the request form; a new business can be created from it.
+  function showRequest(card, user) {
+    const request = user.request;
+    const box = card.querySelector('[data-user-request]');
+    box.hidden = !request;
+    if (!request) return;
+    const newBusiness = request.type === 'new-business';
+    box.querySelector('[data-request-type]').textContent = newBusiness
+      ? `Asked for a new business: ${user.company}`
+      : `Asked to join: ${user.company || 'a business of the group'}`;
+    box.querySelector('[data-request-details]').textContent = [
+      request.phone && `Phone ${request.phone}`,
+      request.gstin && `GSTIN ${request.gstin}`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const message = box.querySelector('[data-request-message]');
+    message.textContent = request.message;
+    message.hidden = !request.message;
+    const create = box.querySelector('[data-request-create]');
+    create.hidden = !newBusiness || user.status !== 'pending';
+    const query = new URLSearchParams({
+      businessType: 'independent',
+      name: user.company,
+      legalName: user.company,
+      gstin: request.gstin,
+      email: user.email,
+      phone: request.phone,
+    });
+    create.href = `${root.dataset.newBusinessUrl}?${query}`;
+    // A new business is usually run by the person who asked for it.
+    if (newBusiness && user.status === 'pending')
+      card.querySelector('[data-access-form]').elements.namedItem('permission').value = 'owner';
+  }
+
   function bindCard(card, user) {
     const form = card.querySelector('[data-access-form]');
+    showRequest(card, user);
     form.addEventListener('change', () => {
       updateAccess(card, user);
       showError('', form);
@@ -163,13 +199,21 @@ if (data.user.role === 'admin') {
               permission: draft.role === 'admin' ? 'full' : draft.permission,
             }),
           );
-          users = users.map((user) => (user.id === saved.id ? saved : user));
-          setMessage(root.querySelector('[data-notice]'), `${saved.name}’s access has been saved.`);
+          const { approval, ...account } = saved;
+          users = users.map((user) => (user.id === account.id ? account : user));
+          setMessage(
+            root.querySelector('[data-notice]'),
+            !approval
+              ? `${account.name}’s access has been saved.`
+              : approval.emailed
+                ? `${account.name} is approved. Their login ID (${account.email}) and password were emailed. Password, shown once: ${approval.password}`
+                : `${account.name} is approved, but the email could not be sent. Share privately — login ID: ${account.email}, password: ${approval.password}`,
+          );
           if (saved.id === data.user.id) {
             location.assign('/login');
             return;
           }
-          card.replaceWith(createCard(saved));
+          card.replaceWith(createCard(account));
           filterCards();
         } catch (error) {
           showError(error.message, form);
@@ -258,7 +302,7 @@ if (data.user.role === 'admin') {
       : 'No account requests yet';
     root.querySelector('[data-empty-copy]').textContent = filtering
       ? 'Try another name, email or status filter.'
-      : 'People can request access using Sign up on your Venturecore INV home page.';
+      : 'People can request access with the Request access form on the home page.';
   }
 
   async function load() {

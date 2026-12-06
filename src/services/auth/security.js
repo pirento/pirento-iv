@@ -28,6 +28,7 @@ export const SECURITY_ACTIONS = Object.freeze([
   { value: 'two-step-disabled', label: 'Two-step login turned off' },
   { value: 'two-step-removed-by-admin', label: 'Two-step login removed by administrator' },
   { value: 'owner-provisioned', label: 'Initial administrator provisioned' },
+  { value: 'subscription-paid', label: 'Yearly plan paid' },
   { value: 'other', label: 'Other account activity' },
 ]);
 const ACTION_NAMES = new Set(SECURITY_ACTIONS.map(({ value }) => value).filter((value) => value !== 'other'));

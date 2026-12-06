@@ -30,6 +30,10 @@ test('real login and mobile navigation open, trap focus and close with Escape', 
   await page.locator('[name="email"]').fill(app.credentials.email);
   await page.locator('[name="password"]').fill(app.credentials.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  // Administrators land on the admin panel and open a business from there.
+  await expect(page).toHaveURL(`${app.base}/admin`);
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Open workspace' }).click();
   await expect(page).toHaveURL(/\/workspace\/.+\/overview$/);
   const toggle = page.locator('[data-toggle-sidebar]');
   await toggle.click();
@@ -106,7 +110,7 @@ test('password reset redirects and accepts the new password despite blocked toas
   await page.locator('[name="email"]').fill(app.credentials.email);
   await page.locator('[name="password"]').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/workspace\/.+\/overview$/);
+  await expect(page).toHaveURL(`${app.base}/admin`);
 });
 
 test('new decimal invoice agrees across editor, MongoDB, preview and receipts, with a downloadable PDF', async ({
@@ -344,6 +348,10 @@ test('an expense fills from a vendor contact, previews its GST, saves, edits and
   const preview = await form.locator('[data-expense-preview]').textContent();
   await form.getByRole('button', { name: 'Add expense' }).click();
   await expect(page).toHaveURL(/\/expenses\?month=2026-09$/);
+  // The page is already on this address before saving, so wait for the saved row itself.
+  await expect
+    .poll(() => app.backend.db.collection('expenses').countDocuments({ vendorId: vendor.id }))
+    .toBe(1);
   const saved = await app.backend.db.collection('expenses').findOne({ vendorId: vendor.id });
   expect([saved.cgst, saved.sgst, saved.total]).toEqual([0.01, 0.01, 0.12]);
   expect(preview).toContain('Total ₹0.12');
@@ -791,4 +799,101 @@ test('on a phone every page fits the screen and every button is at least 40px ta
     });
     expect(problems, path).toEqual([]);
   }
+});
+
+test('the home page fits a phone and its form sends a request for a new business', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto(`${app.base}/`);
+  const problems = await page.evaluate(() => {
+    const found = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) found.push('scrolls sideways');
+    for (const el of document.querySelectorAll('button, a.home-button, a.home-signin')) {
+      const box = el.getBoundingClientRect();
+      if (box.width && !el.closest('[hidden]') && box.height < 40)
+        found.push(`${el.textContent.trim().slice(0, 30)} is ${Math.round(box.height)}px`);
+    }
+    return found;
+  });
+  expect(problems).toEqual([]);
+  await expect(page.locator('#pricing')).toContainText('₹2,500');
+  const request = page.locator('[data-mode="signup"]');
+  // Only a new business requests access; someone joining one is pointed to Sign in.
+  await expect(request).toContainText('Ask its owner for a login');
+  await request.getByLabel('Your full name').fill('Rohit Verma');
+  await request.getByLabel('Email address').fill('rohit@example.test');
+  await request.getByLabel('Business name').fill('Verma Traders');
+  await request.getByLabel('GSTIN').fill('09aajcv6240p1zl');
+  await expect(request.getByLabel('GSTIN')).toHaveValue('09AAJCV6240P1ZL');
+  await request.getByRole('button', { name: 'Send request' }).click();
+  await expect(request.locator('[data-auth-success]')).toContainText('administrator approval');
+  const saved = await app.backend.db.collection('auth_users').findOne({ email: 'rohit@example.test' });
+  expect([saved.status, saved.company, saved.access_request.type]).toEqual([
+    'pending',
+    'Verma Traders',
+    'new-business',
+  ]);
+  // The header's Sign in opens the Sign in tab of the same card, and signing in there works.
+  await page.locator('a.home-signin').click();
+  const signIn = page.getByRole('tabpanel', { name: 'Sign in' });
+  await expect(page.getByRole('tab', { name: 'Sign in' })).toHaveAttribute('aria-selected', 'true');
+  await expect(request).toBeHidden();
+  await signIn.getByLabel('Email address').fill(app.credentials.email);
+  await signIn.locator('[name="password"]').fill(app.credentials.password);
+  await signIn.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(`${app.base}/admin`);
+});
+
+test('an administrator approves a request in the admin panel and its business is created', async ({
+  page,
+  app,
+}) => {
+  await app.backend.db.collection('auth_users').insertOne({
+    id: 'request-browser',
+    name: 'Neha Gupta',
+    email: 'neha@example.test',
+    company: 'Gupta Sweets',
+    password_hash: 'unusable',
+    role: 'staff',
+    status: 'pending',
+    organization_ids: [],
+    access_request: { phone: '', type: 'new-business', gstin: '', message: 'Sweet shop in Agra.' },
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto(`${app.base}/login`);
+  await page.locator('[name="email"]').fill(app.credentials.email);
+  await page.locator('[name="password"]').fill(app.credentials.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(`${app.base}/admin`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.locator('.admin-panels')).toContainText('Neha Gupta');
+  // The side menu opens on a phone and leads to each admin page.
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: /Access requests/ })
+    .click();
+  await expect(page).toHaveURL(`${app.base}/admin/requests`);
+  await expect(page.locator('h1')).toHaveText('Access requests');
+  const request = page.locator('[data-request="request-browser"]');
+  await expect(request).toContainText('Sweet shop in Agra.');
+  await expect(request.getByLabel('Plan')).toHaveValue('customer');
+  await expect(request.getByLabel('Business', { exact: true })).toBeHidden();
+  await request.getByRole('button', { name: 'Approve and email login' }).click();
+  await expect(request.locator('.alert-success')).toContainText('their business is created');
+  await page.goto(`${app.base}/admin/businesses`);
+  await expect(page.locator('main')).toContainText('Gupta Sweets');
+  await page.goto(`${app.base}/admin/logins`);
+  await expect(page.locator('main')).toContainText('Not paid');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const saved = await app.backend.db.collection('auth_users').findOne({ id: 'request-browser' });
+  expect([saved.status, saved.plan, saved.permission, saved.must_change_password]).toEqual([
+    'active',
+    'customer',
+    'owner',
+    true,
+  ]);
+  await page.goto(`${app.base}/legal#refunds`);
+  await expect(page.locator('#refunds')).toContainText('within 7 days');
 });

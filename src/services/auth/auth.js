@@ -14,6 +14,7 @@ import express from 'express';
 import { z } from 'zod';
 import { createAccountRateLimiter } from './account-rate-limit.js';
 import { SESSION_IDLE_MS, createAuthSecurity, deviceLabel } from './security.js';
+import { paymentRequired } from '../billing/subscriptions.js';
 import {
   createTwoStepVault,
   newTwoStepSecret,
@@ -33,14 +34,31 @@ const GENERIC_RESET =
 // Request body schemas for /api/auth endpoints.
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(12, 'Use at least 12 characters for your password.').max(256);
+// The access request form on the home page. No password: the login ID and a password are
+// emailed when an administrator approves the request.
 const signup = z
   .object({
-    name: z.string().trim().min(2).max(120),
+    name: z.string().trim().min(2, 'Enter your full name.').max(120),
     email,
-    password,
-    company: z.string().trim().max(180).default(''),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^[0-9+\-\s()]{0,20}$/, 'Enter a valid phone number.')
+      .default(''),
+    company: z.string().trim().min(1, 'Enter the name of your business.').max(180).default(''),
+    // Every request is for a new business; people joining one get their login from its owner.
+    type: z.literal('new-business').default('new-business'),
+    gstin: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^(|[0-9A-Z]{15})$/, 'Enter the 15-character GSTIN, or leave it empty.')
+      .default(''),
+    message: z.string().trim().max(500).default(''),
   })
   .strict();
+// A readable one-time password for an approved request (16 characters).
+const temporaryPassword = () => randomBytes(12).toString('base64url');
 const login = z
   .object({
     email,
@@ -65,6 +83,10 @@ const access = z
     status: z.enum(['pending', 'active', 'disabled']),
     organizationIds: z.array(z.string().min(1).max(120)).max(1000),
     permission: z.enum(STAFF_PERMISSIONS).optional(),
+    // 'customer' logins pay yearly; 'internal' logins (the group's own staff) do not.
+    plan: z.enum(['customer', 'internal']).optional(),
+    // Approving a new-business request: create that business and make the requester its owner.
+    createBusiness: z.boolean().optional(),
   })
   .strict();
 // A login an administrator creates directly (active at once; the administrator shares the password).
@@ -76,6 +98,23 @@ const newAccount = z
     role: z.enum(['admin', 'staff']),
     organizationIds: z.array(z.string().min(1).max(120)).max(1000),
     permission: z.enum(STAFF_PERMISSIONS).default('full'),
+  })
+  .strict();
+// A login a Business owner makes for its own team: only its own businesses, never owner or admin rights.
+const TEAM_PERMISSIONS = ['full', 'no-delete', 'view', 'accounts'];
+const teamAccount = z
+  .object({
+    name: z.string().trim().min(2).max(120),
+    email,
+    organizationIds: z.array(z.string().min(1).max(120)).min(1).max(1000),
+    permission: z.enum(TEAM_PERMISSIONS),
+  })
+  .strict();
+const teamAccess = z
+  .object({
+    status: z.enum(['active', 'disabled']),
+    organizationIds: z.array(z.string().min(1).max(120)).min(1).max(1000),
+    permission: z.enum(TEAM_PERMISSIONS),
   })
   .strict();
 const tokenHash = (value) => createHash('sha256').update(value).digest('hex');
@@ -113,10 +152,14 @@ function safeUser(row) {
     name: row.name,
     email: row.email,
     company: row.company,
+    request: row.access_request ?? null,
     role: row.role,
     status: row.status,
     organizationIds: row.organization_ids,
     permission: row.permission ?? 'full',
+    plan: row.plan ?? 'internal',
+    paidUntil: row.paid_until ?? null,
+    mustChangePassword: Boolean(row.must_change_password),
     twoStepEnabled: Boolean(row.totp_secret),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -193,6 +236,14 @@ export function createAuth(db, options = {}) {
     res.status(403).json({
       error: 'Administrators must turn on two-step login on My sessions before using the workspace.',
       code: 'TWO_STEP_SETUP_REQUIRED',
+    });
+  };
+  // Middleware for /api business routes: a login with an emailed password chooses its own first.
+  const requirePasswordChanged = (_req, res, next) => {
+    if (!res.locals.user?.mustChangePassword) return next();
+    res.status(403).json({
+      error: 'Choose a new password before using the workspace.',
+      code: 'PASSWORD_CHANGE_REQUIRED',
     });
   };
   // Middleware: 403 unless the signed-in user is an administrator.
@@ -292,7 +343,8 @@ export function createAuth(db, options = {}) {
       });
       return;
     }
-    const hash = await hashPassword(input.data.password);
+    // Unusable until approval sets a real password.
+    const hash = await hashPassword(randomBytes(32).toString('hex'));
     await db.transaction(async () => {
       if (await userByEmail(input.data.email)) return;
       const timestamp = new Date(now()).toISOString();
@@ -309,6 +361,8 @@ export function createAuth(db, options = {}) {
         timestamp,
         timestamp,
       );
+      const { phone, type, gstin, message } = input.data;
+      if (inserted.changes) await db.models.auth.saveAccessRequest({ phone, type, gstin, message }, id);
       if (inserted.changes) await audit('signup-requested', id, null);
     });
     res.status(202).json({
@@ -335,6 +389,7 @@ export function createAuth(db, options = {}) {
       return;
     }
     const token = randomBytes(32).toString('hex');
+    let newDevice = null;
     // A known password mismatch cannot create a session and must not acquire the
     // exclusive workspace transaction used for successful account changes.
     const authenticated = !matches
@@ -361,13 +416,14 @@ export function createAuth(db, options = {}) {
           const oldToken = sessionToken(req);
           if (oldToken) await db.models.auth.deleteSession(tokenHash(oldToken));
           await db.models.auth.deleteExpiredSessions(now());
-          await security.insertSession(
-            tokenHash(token),
-            row.id,
-            now() + SESSION_MS,
-            now(),
-            deviceLabel(req.get('user-agent')),
-          );
+          const device = deviceLabel(req.get('user-agent'));
+          await security.insertSession(tokenHash(token), row.id, now() + SESSION_MS, now(), device);
+          // Only accounts that signed in before get an alert; their first device is just remembered.
+          const known = latest.known_devices ?? [];
+          if (!known.includes(device)) {
+            await db.models.auth.rememberDevice(device, row.id);
+            if (latest.last_login_at) newDevice = device;
+          }
           await db.models.auth.setLastLogin(new Date(now()).toISOString(), row.id);
           await audit('login', row.id, row.id);
           return safeUser(await userById(row.id));
@@ -389,6 +445,17 @@ export function createAuth(db, options = {}) {
       return;
     }
     res.cookie(COOKIE, token, cookieOptions);
+    if (newDevice && options.sendLoginAlert)
+      try {
+        await options.sendLoginAlert({
+          to: authenticated.email,
+          name: authenticated.name,
+          device: newDevice,
+          at: new Date(now()).toISOString(),
+        });
+      } catch (error) {
+        options.logger?.error?.('login_alert_email_failed', { error });
+      }
     res.json({ user: authenticated });
   });
   router.post('/logout', async (req, res) => {
@@ -556,8 +623,25 @@ export function createAuth(db, options = {}) {
       });
       return;
     }
-    const organizationIds = [...new Set(input.data.organizationIds)];
-    if (input.data.status === 'active' && input.data.role === 'staff' && organizationIds.length === 0) {
+    let organizationIds = [...new Set(input.data.organizationIds)];
+    const createBusiness =
+      input.data.createBusiness === true &&
+      target.status === 'pending' &&
+      input.data.status === 'active' &&
+      input.data.role === 'staff' &&
+      target.access_request?.type === 'new-business' &&
+      Boolean(target.company) &&
+      typeof options.createRequestedBusiness === 'function';
+    if (input.data.createBusiness && !createBusiness) {
+      res.status(400).json({ error: 'Only a pending request for a new business can create one.' });
+      return;
+    }
+    if (
+      !createBusiness &&
+      input.data.status === 'active' &&
+      input.data.role === 'staff' &&
+      organizationIds.length === 0
+    ) {
       res.status(400).json({
         error: 'Assign at least one organization to an active staff account.',
       });
@@ -571,6 +655,11 @@ export function createAuth(db, options = {}) {
         return;
       }
     }
+    // Approving a request sets a fresh password, which is emailed with the login ID.
+    const issuedPassword =
+      target.status === 'pending' && input.data.status === 'active' ? temporaryPassword() : null;
+    const issuedHash = issuedPassword ? await hashPassword(issuedPassword) : null;
+    let approved = false;
     if (
       !(await db.transaction(async () => {
         const currentActor = await userById(actor.id);
@@ -594,7 +683,18 @@ export function createAuth(db, options = {}) {
           return false;
         }
         const currentPermission = currentTarget.permission ?? 'full';
-        const permission = input.data.permission ?? currentPermission;
+        let permission = input.data.permission ?? currentPermission;
+        if (createBusiness) {
+          if (currentTarget.status !== 'pending') {
+            res.status(409).json({ error: 'This request was already handled. Refresh the page.' });
+            return false;
+          }
+          const business = await options.createRequestedBusiness(currentTarget);
+          organizationIds = [business.id];
+          permission = 'owner';
+        }
+        const plan = input.data.plan ?? currentTarget.plan ?? 'internal';
+        if (plan !== (currentTarget.plan ?? 'internal')) await db.models.auth.setPlan(plan, target.id);
         await db.models.auth.updateAccess(
           input.data.role,
           input.data.status,
@@ -612,6 +712,10 @@ export function createAuth(db, options = {}) {
           await db.models.auth.deleteUserSessions(target.id);
           await db.models.auth.deleteUserResets(target.id);
         }
+        if (issuedHash && currentTarget.status === 'pending' && input.data.status === 'active') {
+          await db.models.auth.updatePassword(issuedHash, new Date(now()).toISOString(), target.id, true);
+          approved = true;
+        }
         await audit('access-updated', target.id, actor.id, {
           before: {
             role: currentTarget.role,
@@ -623,13 +727,166 @@ export function createAuth(db, options = {}) {
             ...input.data,
             organizationIds,
             permission,
+            plan,
           },
         });
         return true;
       }))
     )
       return;
-    res.json(safeUser(await userById(target.id)));
+    const account = safeUser(await userById(target.id));
+    if (!approved) return res.json(account);
+    // The administrator also sees the password once, to share it if the email cannot be sent.
+    let emailed = false;
+    if (options.sendAccountApproved)
+      try {
+        await options.sendAccountApproved({
+          to: account.email,
+          name: account.name,
+          password: issuedPassword,
+          plan: account.plan,
+        });
+        emailed = true;
+      } catch (error) {
+        options.logger?.error?.('account_approval_email_failed', { error });
+      }
+    res.json({ ...account, approval: { password: issuedPassword, emailed } });
+  });
+
+  // --- My team (Business owners): logins for the owner's own businesses only ---
+  // A team member is a staff login, not the owner, whose every business is one of the owner's.
+  const inTeam = (owner, row) =>
+    row.id !== owner.id &&
+    row.role === 'staff' &&
+    (row.permission ?? 'full') !== 'owner' &&
+    row.organization_ids.length > 0 &&
+    row.organization_ids.every((id) => owner.organizationIds.includes(id));
+  const teamView = (row) => {
+    const {
+      id,
+      name,
+      email: address,
+      status,
+      organizationIds,
+      permission,
+      plan,
+      createdAt,
+      lastLoginAt,
+    } = safeUser(row);
+    return { id, name, email: address, status, organizationIds, permission, plan, createdAt, lastLoginAt };
+  };
+  const listTeam = async (owner) =>
+    (await db.models.auth.listUsers()).filter((row) => inTeam(owner, row)).map(teamView);
+  const requireOwner = (_req, res, next) => {
+    const user = res.locals.user;
+    if (user?.role !== 'staff' || user.permission !== 'owner' || user.status !== 'active')
+      return res.status(403).json({ error: 'Only a Business owner can manage its team.' });
+    if (user.mustChangePassword || paymentRequired(user, now()))
+      return res
+        .status(403)
+        .json({ error: 'Choose your password and renew your plan before adding your team.' });
+    next();
+  };
+  const ownBusinesses = (owner, ids) => {
+    const unique = [...new Set(ids)];
+    return unique.every((id) => owner.organizationIds.includes(id)) ? unique : null;
+  };
+  router.get('/team', requireSession, requireOwner, async (_req, res) => {
+    res.json(await listTeam(res.locals.user));
+  });
+  router.post('/team', requireSession, requireOwner, async (req, res) => {
+    const input = teamAccount.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ error: input.error.issues[0].message });
+    const owner = res.locals.user;
+    const organizationIds = ownBusinesses(owner, input.data.organizationIds);
+    if (!organizationIds) return res.status(403).json({ error: 'Choose only your own businesses.' });
+    const issuedPassword = temporaryPassword();
+    const hash = await hashPassword(issuedPassword);
+    const id = randomUUID();
+    // Team logins follow the owner's plan: a customer's team pays per login, the group's does not.
+    const plan = owner.plan ?? 'internal';
+    const created = await db.transaction(async () => {
+      if (await userByEmail(input.data.email)) return false;
+      const timestamp = new Date(now()).toISOString();
+      await db.models.auth.insertUser(
+        id,
+        input.data.name,
+        input.data.email,
+        '',
+        hash,
+        'staff',
+        'active',
+        organizationIds,
+        timestamp,
+        timestamp,
+      );
+      await db.models.auth.updateAccess(
+        'staff',
+        'active',
+        organizationIds,
+        input.data.permission,
+        timestamp,
+        id,
+      );
+      await db.models.auth.updatePassword(hash, timestamp, id, true);
+      if (plan !== 'internal') await db.models.auth.setPlan(plan, id);
+      await audit('account-created', id, owner.id, {
+        organizationIds,
+        permission: input.data.permission,
+        plan,
+      });
+      return true;
+    });
+    if (!created) return res.status(409).json({ error: 'A login with this email already exists.' });
+    let emailed = false;
+    if (options.sendAccountApproved)
+      try {
+        await options.sendAccountApproved({
+          to: input.data.email,
+          name: input.data.name,
+          password: issuedPassword,
+          plan,
+        });
+        emailed = true;
+      } catch (error) {
+        options.logger?.error?.('team_login_email_failed', { error });
+      }
+    res
+      .status(201)
+      .json({ ...teamView(await userById(id)), approval: { password: issuedPassword, emailed } });
+  });
+  router.patch('/team/:id', requireSession, requireOwner, async (req, res) => {
+    const input = teamAccess.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ error: input.error.issues[0].message });
+    const owner = res.locals.user;
+    const organizationIds = ownBusinesses(owner, input.data.organizationIds);
+    if (!organizationIds) return res.status(403).json({ error: 'Choose only your own businesses.' });
+    const updated = await db.transaction(async () => {
+      const target = await userById(String(req.params.id));
+      if (!target || !inTeam(owner, target)) return null;
+      const timestamp = new Date(now()).toISOString();
+      await db.models.auth.updateAccess(
+        'staff',
+        input.data.status,
+        organizationIds,
+        input.data.permission,
+        timestamp,
+        target.id,
+      );
+      // Changed access takes effect at once: the member signs in again.
+      await db.models.auth.deleteUserSessions(target.id);
+      await audit('access-updated', target.id, owner.id, {
+        before: {
+          status: target.status,
+          organizationIds: target.organization_ids,
+          permission: target.permission ?? 'full',
+        },
+        after: { ...input.data, organizationIds },
+      });
+      return userById(target.id);
+    });
+    if (!updated) return res.status(404).json({ error: 'This person is not in your team.' });
+    res.json(teamView(updated));
   });
 
   // --- My sessions and security activity ---
@@ -849,8 +1106,10 @@ export function createAuth(db, options = {}) {
     initializeOwner,
     mutationGuard,
     requireTwoStepSetup,
+    requirePasswordChanged,
     twoStepSetupRequired,
     listUsers: async () => (await db.models.auth.listUsers()).map(safeUser),
+    listTeam,
     sessionPage: async (req) =>
       security.listSessions(await getSessionUser(req), currentTokenHash(req), req.query),
     listAudit: (user, query) => security.listAudit(user, query),

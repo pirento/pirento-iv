@@ -314,7 +314,6 @@ test(
       {
         name: 'Ledger Staff',
         email: 'ledger-staff@example.test',
-        password: 'SyntheticLedgerStaff123!',
         company: 'Test',
       },
       202,
@@ -327,6 +326,14 @@ test(
       `/auth/users/${staffRecord.id}`,
       'PATCH',
       { role: 'staff', status: 'active', organizationIds: [organizationId] },
+      200,
+      adminCookie,
+    );
+    // Approval emails a new password; the administrator sets a known one for the test.
+    await f.api(
+      `/auth/users/${staffRecord.id}/password`,
+      'POST',
+      { password: 'SyntheticLedgerStaff123!' },
       200,
       adminCookie,
     );

@@ -268,7 +268,6 @@ test(
       {
         name: 'Directory staff',
         email: 'directory-staff@example.test',
-        password: 'DirectoryStaffPassword123!',
         company: 'Test',
       },
       202,
@@ -279,6 +278,8 @@ test(
       status: 'active',
       organizationIds: [org],
     });
+    // Approval emails a new password; the administrator sets a known one for the test.
+    await api(`/auth/users/${staff.id}/password`, 'POST', { password: 'DirectoryStaffPassword123!' });
     await api('/auth/login', 'POST', { email: staff.email, password: 'DirectoryStaffPassword123!' }, 200, '');
     for (const kind of ['customers', 'catalog']) {
       await api(`/${kind}/lookup?organizationId=${org}`);

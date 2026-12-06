@@ -1,0 +1,55 @@
+<%# Access requests: approve with a plan and business, or decline. Script: /js/admin/admin.js. -%>
+<% const pending = data.people.filter((person) => person.status === 'pending'); %>
+<%
+const permissionLabels = { full: 'Full access', 'no-delete': 'No delete', view: 'View only', accounts: 'Finance', owner: 'Business owner' };
+const access = (person) => person.role === 'admin' ? 'Administrator' : permissionLabels[person.permission] || 'Full access';
+%>
+<section class="console-section">
+    <% if (!pending.length) { %><p class="muted console-empty">No requests are waiting.</p><% } %>
+    <div class="console-requests">
+      <% for (const person of pending) { const newBusiness = person.request?.type === 'new-business' && person.company; %>
+      <article class="console-card console-request" data-request="<%= person.id %>">
+        <header>
+          <h3><%= person.name %></h3>
+          <span class="console-badge console-created"><%= newBusiness ? 'New business' : 'Join a business' %></span>
+        </header>
+        <dl class="console-facts">
+          <div><dt>Email</dt><dd><%= person.email %></dd></div>
+          <% if (person.request?.phone) { %><div><dt>Phone</dt><dd><%= person.request.phone %></dd></div><% } %>
+          <% if (person.company) { %><div><dt>Business</dt><dd><%= person.company %></dd></div><% } %>
+          <% if (person.request?.gstin) { %><div><dt>GSTIN</dt><dd><%= person.request.gstin %></dd></div><% } %>
+          <div><dt>Asked on</dt><dd><%= helpers.displayDate(person.createdAt) %></dd></div>
+        </dl>
+        <% if (person.request?.message) { %><p class="console-message"><%= person.request.message %></p><% } %>
+        <form class="stack" data-approve-form>
+          <div class="alert alert-error" data-form-error hidden role="alert"></div>
+          <label class="field">Plan
+            <select name="plan">
+              <option value="customer" <%= newBusiness ? 'selected' : '' %>>Customer · ₹<%= helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN') %> per year</option>
+              <option value="internal" <%= newBusiness ? '' : 'selected' %>>Internal (group staff, free)</option>
+            </select>
+          </label>
+          <% if (newBusiness) { %>
+          <label class="console-check"><input type="checkbox" name="createBusiness" checked /> Create “<%= person.company %>” and make <%= person.name %> its Business owner</label>
+          <% } %>
+          <div class="console-join" data-join <%= newBusiness ? 'hidden' : '' %>>
+            <label class="field">Business
+              <select name="organizationId">
+                <% for (const org of data.organizations) { %><option value="<%= org.id %>"><%= org.name %></option><% } %>
+              </select>
+            </label>
+            <label class="field">Access
+              <select name="permission">
+                <% for (const [value, label] of Object.entries(permissionLabels)) { %><option value="<%= value %>" <%= value === 'full' ? 'selected' : '' %>><%= label %></option><% } %>
+              </select>
+            </label>
+          </div>
+          <div class="console-actions">
+            <button class="button button-primary" type="submit">Approve and email login</button>
+            <button class="button" type="button" data-decline>Decline</button>
+          </div>
+        </form>
+      </article>
+      <% } %>
+    </div>
+</section>

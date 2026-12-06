@@ -20,7 +20,7 @@
 .online-payment-heading p {
   font-size: 10px;
   line-height: 1.6;
-  color: #8c7566;
+  color: #727a80;
   margin: 0;
 }
 .online-payment-mode {
@@ -29,8 +29,8 @@
   font-weight: 650;
   letter-spacing: 0.2px;
   padding: 5px 8px;
-  border: 1px solid #eadacf;
-  background: #faf0ea;
+  border: 1px solid #d9dde0;
+  background: #f1f2f3;
   color: #3e6879;
   border-radius: 20px;
 }
@@ -41,8 +41,8 @@
   border-radius: 8px;
   margin: 0 0 15px;
   color: #5a6b73;
-  background: #f7f2ee;
-  border: 1px solid #ece2dc;
+  background: #f1f3f4;
+  border: 1px solid #e1e4e7;
   overflow-wrap: anywhere;
 }
 .online-payment-message strong {
@@ -50,13 +50,13 @@
 }
 .online-payment-message-error {
   color: #9e4b35;
-  border-color: #ebd0c3;
-  background: #fff6ef;
+  border-color: #d3d8db;
+  background: #f6f7f8;
 }
 .online-payment-message-success {
   color: #396678;
-  background: #fbf1ea;
-  border-color: #f0d9ca;
+  background: #f1f3f4;
+  border-color: #d9dee1;
 }
 .online-payment-message:last-child {
   margin-bottom: 0;
@@ -66,7 +66,7 @@
   align-items: center;
   gap: 8px;
   font-size: 11px;
-  color: #978071;
+  color: #7d858b;
   padding: 12px 0;
 }
 .online-payment-create {
@@ -78,7 +78,7 @@
 .online-payment-note {
   font-size: 10px;
   line-height: 1.7;
-  color: #9a8a80;
+  color: #888e92;
   margin: 13px 0 0;
 }
 .online-payment-list {
@@ -87,7 +87,7 @@
   margin-top: 17px;
 }
 .online-payment-link {
-  border: 1px solid #e9e2dd;
+  border: 1px solid #e1e3e5;
   border-radius: 9px;
   padding: 14px;
   background: #fff;
@@ -109,29 +109,29 @@
 }
 .online-payment-link-top p {
   font-size: 10px;
-  color: #9d8f86;
+  color: #8d9296;
   margin: 5px 0 0;
   line-height: 1.7;
 }
 .online-payment-link-status {
   font-size: 9px;
   padding: 5px 8px;
-  background: #f8efe9;
-  border: 1px solid #ecdcd1;
+  background: #eff1f2;
+  border: 1px solid #dbdfe2;
   border-radius: 20px;
-  color: #93735d;
+  color: #6f7a81;
   white-space: nowrap;
 }
 .online-payment-link-status-paid {
-  background: #faf0ea;
+  background: #f1f2f3;
   color: #426e7f;
-  border-color: #eedbce;
+  border-color: #dbdfe1;
 }
 .online-payment-link-status-failed,
 .online-payment-link-status-creation_unknown {
-  background: #fff4ec;
-  color: #9c6445;
-  border-color: #edd8c9;
+  background: #f5f6f6;
+  color: #65727c;
+  border-color: #d7dcdf;
 }
 .online-payment-link-address {
   display: flex;
@@ -139,8 +139,8 @@
   gap: 8px;
   padding: 9px 10px;
   border-radius: 6px;
-  background: #f9f5f3;
-  border: 1px solid #eee4dd;
+  background: #f5f6f7;
+  border: 1px solid #e3e6e8;
   min-width: 0;
   margin-bottom: 10px;
 }
@@ -160,7 +160,7 @@
   outline-offset: 3px;
 }
 .online-payment-link-address > svg {
-  color: #a18a7b;
+  color: #878f95;
   flex-shrink: 0;
 }
 .online-payment-link-actions {
@@ -179,7 +179,7 @@
   gap: 7px;
   font-size: 10px;
   line-height: 1.75;
-  color: #9d8c81;
+  color: #8a9094;
   margin: 17px 0 0;
 }
 .online-payment-footer svg {
@@ -204,7 +204,7 @@
   font-size: 10px !important;
   border: 0;
   background: transparent;
-  color: #8c7464;
+  color: #71797f;
   text-decoration: underline;
   text-underline-offset: 3px;
   margin: 13px 0 0;

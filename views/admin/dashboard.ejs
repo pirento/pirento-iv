@@ -1,0 +1,57 @@
+<%# Admin dashboard (/admin): totals, waiting requests, plans ending soon and recent payments, each linking to its own admin page. -%>
+<%
+const pending = data.people.filter((person) => person.status === 'pending');
+const soon = Date.now() + 30 * 86_400_000;
+const ending = data.people
+  .filter((person) => person.plan === 'customer' && person.status === 'active' && person.paid && Date.parse(person.paidUntil) < soon)
+  .sort((a, b) => Date.parse(a.paidUntil) - Date.parse(b.paidUntil));
+const paidRecently = data.payments.filter((payment) => payment.status === 'paid').slice(0, 5);
+%>
+<section class="home-hero console-hero admin-hero" aria-labelledby="admin-title">
+  <div class="home-hero-top">
+    <span class="home-eyebrow">ADMIN PANEL</span>
+    <span class="home-hero-meta">Signed in as <%= data.user.name %></span>
+  </div>
+  <h1 id="admin-title" class="console-title console-title-small">Dashboard</h1>
+  <p class="console-intro">Approve requests, manage logins and their yearly plans, and see every business and payment.</p>
+  <ul class="console-stats" aria-label="Summary">
+    <li><a href="/admin/requests"><span><%= data.stats.requests %></span>Requests waiting</a></li>
+    <li><a href="/admin/logins"><span><%= data.stats.customers %></span>Customer logins</a></li>
+    <li><a href="/admin/logins"><span><%= data.stats.paid %></span>Paid this year</a></li>
+    <li><a href="/admin/businesses"><span><%= data.stats.businesses %></span>Businesses</a></li>
+    <li><a href="/admin/payments"><span>₹<%= data.stats.collected.toLocaleString('en-IN') %></span>Collected</a></li>
+  </ul>
+</section>
+
+<div class="admin-panels">
+  <section class="console-card admin-panel" aria-labelledby="waiting-title">
+    <header><h2 id="waiting-title">Waiting for approval</h2><a href="/admin/requests">All requests</a></header>
+    <% if (!pending.length) { %><p class="muted">No requests are waiting.</p><% } else { %>
+    <ul class="admin-list">
+      <% for (const person of pending.slice(0, 5)) { %>
+      <li><strong><%= person.name %></strong><small><%= person.company || person.email %> · <%= helpers.displayDate(person.createdAt) %></small></li>
+      <% } %>
+    </ul>
+    <% } %>
+  </section>
+  <section class="console-card admin-panel" aria-labelledby="ending-title">
+    <header><h2 id="ending-title">Plans ending in 30 days</h2><a href="/admin/logins">All logins</a></header>
+    <% if (!ending.length) { %><p class="muted">No paid plan ends in the next 30 days.</p><% } else { %>
+    <ul class="admin-list">
+      <% for (const person of ending.slice(0, 5)) { %>
+      <li><strong><%= person.name %></strong><small>Ends <%= helpers.displayDate(person.paidUntil) %> · <%= person.email %></small></li>
+      <% } %>
+    </ul>
+    <% } %>
+  </section>
+  <section class="console-card admin-panel" aria-labelledby="recent-title">
+    <header><h2 id="recent-title">Recent payments</h2><a href="/admin/payments">All payments</a></header>
+    <% if (!paidRecently.length) { %><p class="muted">No payments yet.</p><% } else { %>
+    <ul class="admin-list">
+      <% for (const payment of paidRecently) { %>
+      <li><strong><%= payment.name %> · ₹<%= payment.amount.toLocaleString('en-IN') %></strong><small><%= helpers.displayDate(payment.paidAt) %> · <%= payment.paymentId || '—' %></small></li>
+      <% } %>
+    </ul>
+    <% } %>
+  </section>
+</div>

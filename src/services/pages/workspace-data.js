@@ -371,12 +371,14 @@ export function createWorkspacePageData({
       }
     }
     const owner = !auth || user.role === 'admin' || user.permission === 'owner';
+    if (auth && user.role !== 'admin' && owner && route?.view === 'team')
+      read('teamUsers', () => auth.listTeam(user));
     if (owner && route?.view === 'letterhead')
       read('letterhead', async () => (await db.models.letterheads.findById(organizationId)) ?? null);
     if (
       auth &&
       user.role !== 'admin' &&
-      (!owner || !['business_settings', 'letterhead', 'integrations'].includes(route?.view)) &&
+      (!owner || !['business_settings', 'letterhead', 'integrations', 'team'].includes(route?.view)) &&
       [
         'team',
         'security',

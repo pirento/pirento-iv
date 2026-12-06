@@ -12,7 +12,7 @@ import { mapAsync } from '../../async-collections.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import nodemailer from 'nodemailer';
-import { balanceDue, DOCUMENT_LABELS } from '../../../../shared/types.js';
+import { balanceDue, COMPANY_NAME, DOCUMENT_LABELS, PLAN_PRICE_RUPEES } from '../../../../shared/types.js';
 import { isIndependentBusiness, organizationFinanceEmail } from '../../../../shared/business-identity.js';
 import { organizationEnvironment } from '../../../config/business-config.js';
 import { readProviderJson } from '../provider-http.js';
@@ -157,7 +157,7 @@ function brandOf(org, { origin, kind } = {}) {
   if (!org)
     return {
       color: '#0e4d64',
-      accent: '#bb4b2c',
+      accent: '#e3ab9a',
       name: COMPANY,
       legal: '',
       logo: '',
@@ -439,7 +439,7 @@ function paymentReminderPayload(document, reminder, asOf, origin) {
 }
 /**
  * Creates the mailer. Returns { status, get, listMessages, listReminderMessages, enqueueInvoice,
- * enqueueReminder, enqueuePayment, enqueuePasswordReset, holdCancelledDocument, retry,
+ * enqueueReminder, enqueuePayment, enqueuePasswordReset, enqueueAccountApproved, holdCancelledDocument, retry,
  * processQueue (the worker loop), stop }.
  */
 export function createMailer(db, options = {}) {
@@ -1075,6 +1075,81 @@ export function createMailer(db, options = {}) {
       null,
     );
   }
+  /** Login ID and password for an approved access request, with a Sign in button. */
+  async function enqueueAccountApproved(input) {
+    const title = 'Your account is ready';
+    const brand = brandOf(null);
+    const email = compose(brand, {
+      title,
+      kicker: 'Your account',
+      subtitle: 'Your access request was approved',
+      name: input.name,
+      lines: [
+        'An administrator approved your request. Sign in with these details:',
+        `Login ID: ${input.to}`,
+        `Password: ${input.password}`,
+        'When you first sign in you will be asked to choose your own password.',
+        ...(input.plan === 'customer'
+          ? [
+              `Your plan: ₹${PLAN_PRICE_RUPEES.toLocaleString('en-IN')} per login per year, paid online with Razorpay to ${COMPANY_NAME}. The payment page opens after you choose your password.`,
+            ]
+          : []),
+      ],
+      buttons: input.loginUrl ? [{ label: 'Sign in', href: input.loginUrl, primary: true }] : [],
+    });
+    return await enqueue(
+      'account_approved',
+      input.to,
+      title,
+      {
+        html: emailFrame({
+          title,
+          preheader: 'Your login ID and password.',
+          brand,
+          body: email.html,
+          hero: email.hero,
+        }),
+        text: email.text,
+      },
+      input.eventKey,
+      null,
+    );
+  }
+  /** Tells the account owner about a sign-in from a device the account has not used before. */
+  async function enqueueLoginAlert(input) {
+    const title = 'New sign-in to your account';
+    const brand = brandOf(null);
+    const when = new Date(input.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const email = compose(brand, {
+      title,
+      kicker: 'Account security',
+      subtitle: input.device,
+      name: input.name,
+      lines: [
+        `Your account (${input.to}) was signed in from ${input.device} on ${when} (India time).`,
+        'If this was you, nothing needs to be done.',
+        'If it was not you, reset your password now and sign out other sessions from My sessions.',
+      ],
+      buttons: input.resetUrl ? [{ label: 'Reset password', href: input.resetUrl, primary: true }] : [],
+    });
+    return await enqueue(
+      'login_alert',
+      input.to,
+      title,
+      {
+        html: emailFrame({
+          title,
+          preheader: `Signed in from ${input.device}.`,
+          brand,
+          body: email.html,
+          hero: email.hero,
+        }),
+        text: email.text,
+      },
+      input.eventKey,
+      null,
+    );
+  }
   // --- Retry and delivery (worker) ---
   async function retry(id) {
     return await messageTransaction(id, async (row) => {
@@ -1511,6 +1586,8 @@ export function createMailer(db, options = {}) {
     enqueueReminder,
     enqueuePayment,
     enqueuePasswordReset,
+    enqueueAccountApproved,
+    enqueueLoginAlert,
     holdCancelledDocument,
     retry,
     processQueue,

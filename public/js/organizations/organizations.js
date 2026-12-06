@@ -1,9 +1,9 @@
 /**
  * Business settings page (views/organizations/index.ejs): tabbed settings form, GST registrations
- * (add/remove), logo/signature/QR uploads and save.
+ * (add/remove), logo/signature/QR uploads and save; Delete on the businesses list.
  */
 
-import { api, sendJson, formValues, showError, setBusy } from '../core/api.js';
+import { api, sendJson, formValues, showError, setBusy, showToast } from '../core/api.js';
 import { getPageData, rememberToast } from '../core/page.js';
 import { bindImageFields } from '../core/images.js';
 import { COMPANY_NAME } from '/shared/types.js';
@@ -114,6 +114,16 @@ if (form) {
     }
     syncCopy();
   });
+  // "Create this business" on an access request (Team page) opens this form already filled in.
+  if (!source) {
+    const request = new URLSearchParams(location.search);
+    if (request.get('businessType') === 'independent') {
+      form.elements.businessType.value = 'independent';
+      form.elements.businessType.dispatchEvent(new Event('change'));
+    }
+    for (const key of ['name', 'legalName', 'gstin', 'email', 'phone'])
+      if (request.get(key) && form.elements[key]) form.elements[key].value = request.get(key).slice(0, 200);
+  }
   copyButton.addEventListener('click', () => {
     if (!parent || form.elements.businessType.value === 'independent') return;
     for (const key of identityKeys)
@@ -161,3 +171,20 @@ if (form) {
     }
   });
 }
+
+// Businesses list: delete a customer's own business (the server refuses one with invoices or receipts).
+document.querySelectorAll('[data-delete-business]').forEach((button) =>
+  button.addEventListener('click', async () => {
+    if (!confirm(`Delete ${button.dataset.name}? Its contacts, products and formats are removed too.`))
+      return;
+    setBusy(button, true, 'Deleting…');
+    try {
+      await api(`/organizations/${encodeURIComponent(button.dataset.deleteBusiness)}`, sendJson('DELETE'));
+      rememberToast('Business deleted.');
+      location.reload();
+    } catch (error) {
+      showToast(error.message, 'error');
+      setBusy(button, false);
+    }
+  }),
+);

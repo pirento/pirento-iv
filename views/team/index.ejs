@@ -3,7 +3,7 @@
 const users = [...(data.teamUsers || [])].sort((a,b) => Number(b.status === 'pending') - Number(a.status === 'pending') || b.createdAt.localeCompare(a.createdAt));
 const placeholder = {id:'',name:'',email:'',company:'',status:'pending',role:'staff',organizationIds:[],createdAt:null,lastLoginAt:null};
 %>
-<div class="mg-page" id="team-page">
+<div class="mg-page" id="team-page" data-new-business-url="<%= helpers.url(data, 'organizations', 'new') %>">
   <% if (data.user.role !== 'admin') { %>
   <section class="mg-empty">
     <h1>Administrator access required</h1>
@@ -15,8 +15,9 @@ const placeholder = {id:'',name:'',email:'',company:'',status:'pending',role:'st
       <span class="mg-eyebrow">WORKSPACE ADMINISTRATION</span>
       <h1>The right access for every person.</h1>
       <p>
-        New signups wait here for administrator approval. Give staff access to the organizations they work
-        with, or assign an administrator to manage the whole workspace. Organization access applies to
+        Requests from the home page wait here. Approve one and the person gets their login ID and a password
+        by email. For a new business, create it first, then tick it and approve. Give staff access to the
+        organizations they work with, or assign an administrator to manage the whole workspace. Organization access applies to
         customers, vendors, buyers, catalog items and documents.
       </p>
     </div>
@@ -92,7 +93,7 @@ const placeholder = {id:'',name:'',email:'',company:'',status:'pending',role:'st
   <template id="team-user-template"><%- include('card', { member: placeholder }) %></template>
   <div class="mg-empty" data-empty <%= users.length ? 'hidden' : '' %>>
     <h2 class="mg-h3" data-empty-title>No account requests yet</h2>
-    <p data-empty-copy>People can request access using Sign up on your Venturecore INV home page.</p>
+    <p data-empty-copy>People can request access using Request access on the Pirento INV home page.</p>
   </div>
   <%- include('../security/session-confirmation') %>
   <% } %>

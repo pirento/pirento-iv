@@ -4,6 +4,10 @@ const isSettings = data.route.view === 'business_settings';
 const source = isSettings ? data.organization : data.organizations.find(org=>org.id===data.route.id);
 const editing = isSettings || Boolean(data.route.action);
 const defaults = {name:'',legalName:'',tradeName:'',businessConstitution:'',businessType:'division',supportEmail:'support@pirento.com',financeEmail:'finance@pirento.com',paymentGateway:'razorpay',gstRegistrations:[],gstin:'',email:'',phone:'',address:'',stateCode:'',accentColor:'#0e4d64',logoUrl:'',invoicePrefix:'INV',quotationPrefix:'QUO',billingProfile:'general',enableProductSelection:false,secondarySignatureLabel:'',secondarySignatureImageUrl:'',stampLabel:'',stampImageUrl:'',pan:'',cin:'',bankBranch:'',accountType:'',signatureImageUrl:'',paymentQrUrl:'',bankName:'',accountName:'',accountNumber:'',ifsc:'',terms:'',signature:'',template:'modern'};
+// A customer's business (made at approval or added by its owner) uses its own email and gateway, never the group's.
+const customerBusiness = source ? Boolean(source.createdForUserId) : data.user.role !== 'admin';
+const canAdd = data.user.role === 'admin' || data.user.permission === 'owner';
+if (customerBusiness) Object.assign(defaults, { businessType: 'independent', supportEmail: source?.email || '', financeEmail: source?.email || '', paymentGateway: 'none' });
 const form = {...defaults,...source};
 if(source) form.billingProfile=helpers.billingProfileFor(source);
 %>
@@ -14,7 +18,7 @@ if(source) form.billingProfile=helpers.billingProfileFor(source);
     <p><%= editing ? 'Identity, document branding, GST registrations and payment details.' : 'Keep each business identity, contacts and document records organized.' %></p>
   </div>
   <div class="actions">
-    <% if(!editing&&data.user.role==='admin'){ %><a class="button button-primary" href="<%= helpers.url(data,'organizations','new') %>">+ Add business</a
+    <% if(!editing&&canAdd){ %><a class="button button-primary" href="<%= helpers.url(data,'organizations','new') %>">+ Add business</a
     ><% } else if(editing){ %><a class="button" href="<%= helpers.url(data,'organizations') %>">Back to businesses</a
     ><% } %>
   </div>
@@ -35,7 +39,7 @@ if(source) form.billingProfile=helpers.billingProfileFor(source);
   </div>
   <section data-settings-panel="details">
     <h2 class="section-heading">
-      Business identity<button class="text-button" type="button" data-use-company>
+      Business identity<button class="text-button" type="button" data-use-company <%= data.user.role === 'admin' ? '' : 'hidden' %>>
         Use Venturecore details
       </button>
     </h2>
@@ -46,12 +50,12 @@ if(source) form.billingProfile=helpers.billingProfileFor(source);
           maxlength="120"
           value="<%= form.name %>"
           required /></label
-      ><label class="field"
+      ><% if (data.user.role === 'admin') { %><label class="field"
         >Business relationship<select name="businessType">
           <option value="division" <%= form.businessType==='division'?'selected':'' %>>Venturecore division</option>
           <option value="independent" <%= form.businessType==='independent'?'selected':'' %>>Independent business</option>
-        </select></label
-      >
+        </select></label><% } else { %><input type="hidden" name="businessType" value="<%= form.businessType %>" /><% } %>
+      
       <label class="field"
         >Registered legal name<input
           name="legalName"
@@ -177,7 +181,7 @@ if(source) form.billingProfile=helpers.billingProfileFor(source);
           <option value="razorpay" <%= form.paymentGateway==='razorpay'?'selected':'' %>>Razorpay</option>
           <option value="cashfree" <%= form.paymentGateway==='cashfree'?'selected':'' %>>Cashfree</option>
           <option value="none" <%= form.paymentGateway==='none'?'selected':'' %>>None</option></select
-        ><small>Gateway credentials are configured privately by the administrator.</small></label
+        ><small><%= customerBusiness ? 'Add your own gateway keys under Payments & email.' : 'Gateway credentials are configured privately by the administrator.' %></small></label
       ><%- include('../partials/image-field',{name:'paymentQrUrl',label:'Payment QR image',value:form.paymentQrUrl,helpers}) %>
     </div>
     <p class="alert alert-info" style="margin-top:22px">
@@ -208,6 +212,8 @@ if(source) form.billingProfile=helpers.billingProfileFor(source);
       <a class="button button-small button-primary" href="/workspace/<%= encodeURIComponent(organization.id) %>/overview"
         >Open business</a
       ><% if(data.user.role==='admin'){ %><a class="button button-small" href="<%= helpers.url(data,'organizations','edit',organization.id) %>">Edit details</a
+      ><% } else if(data.user.permission==='owner'){ %><a class="button button-small" href="/workspace/<%= encodeURIComponent(organization.id) %>/business_settings">Settings</a
+      ><% } %><% if(canAdd && organization.createdForUserId && (data.user.role==='admin' || data.organizations.length > 1)){ %><button class="button button-small button-danger" type="button" data-delete-business="<%= organization.id %>" data-name="<%= organization.name %>">Delete</button
       ><% } %>
     </div>
   </article>

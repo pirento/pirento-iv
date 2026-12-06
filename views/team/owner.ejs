@@ -1,0 +1,75 @@
+<%# Business owner's team page /workspace/<id>/team: logins for the owner's own businesses only. Script: /js/management/owner-team.js. -%>
+<%
+const members = [...(data.teamUsers || [])].sort((a, b) => a.name.localeCompare(b.name));
+const names = Object.fromEntries(data.organizations.map((org) => [org.id, org.name]));
+const accessLabels = { full: 'Full: create, edit and delete', 'no-delete': 'Edit: cannot delete, void or cancel', view: 'View only', accounts: 'Finance: finance dashboard only' };
+const several = data.organizations.length > 1;
+const businessFields = (chosen, prefix) => several
+  ? `<fieldset class="team-businesses"><legend>Businesses</legend>${data.organizations.map((org) => `<label class="checkbox"><input type="checkbox" name="organizationIds" value="${helpers.escapeHtml(org.id)}" ${chosen.includes(org.id) ? 'checked' : ''} />${helpers.escapeHtml(org.name)}</label>`).join('')}</fieldset>`
+  : `<input type="hidden" name="organizationIds" value="${helpers.escapeHtml(data.organization.id)}" />`;
+%>
+<header class="page-header">
+  <div>
+    <span class="eyebrow">TEAM ACCESS</span>
+    <h1>Your team</h1>
+    <p>
+      Give each person who works with you their own login. The login ID and a password go to their email, and
+      they choose their own password at first sign-in.
+      <% if (data.user.plan === 'customer') { %>Each login is ₹<%= helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN') %> per year, paid online when that person first signs in.<% } %>
+    </p>
+  </div>
+</header>
+<div class="team-owner-grid">
+  <section class="card" aria-labelledby="add-member-title">
+    <h2 id="add-member-title">Add a team member</h2>
+    <form class="stack" data-team-form autocomplete="off">
+      <div class="alert alert-error" data-form-error hidden role="alert"></div>
+      <div class="alert alert-success" data-team-issued hidden role="status"></div>
+      <label class="field">Full name<input name="name" minlength="2" maxlength="120" required /></label>
+      <label class="field">Email (their login ID)<input name="email" type="email" maxlength="254" required /></label>
+      <label class="field">Access
+        <select name="permission">
+          <% for (const [key, label] of Object.entries(accessLabels)) { %><option value="<%= key %>"><%= label %></option><% } %>
+        </select>
+      </label>
+      <%- businessFields([data.organization.id]) %>
+      <button class="button button-primary" type="submit">Create login and email it</button>
+    </form>
+  </section>
+  <section class="card" aria-labelledby="members-title">
+    <h2 id="members-title">Members <span class="badge"><%= members.length %></span></h2>
+    <% if (!members.length) { %>
+    <p class="muted">No one yet. Add your accountant, sales staff or anyone who makes bills for you.</p>
+    <% } %>
+    <div class="team-members">
+      <% for (const member of members) { %>
+      <form class="team-member" data-member="<%= member.id %>">
+        <div class="team-member-head">
+          <strong><%= member.name %></strong><small><%= member.email %></small>
+          <small>
+            <%= member.lastLoginAt ? `Last sign-in ${helpers.displayDate(member.lastLoginAt)}` : 'Not signed in yet' %>
+            <% if (!several) { %> · <%= member.organizationIds.map((id) => names[id]).join(', ') %><% } %>
+          </small>
+        </div>
+        <div class="alert alert-error" data-form-error hidden role="alert"></div>
+        <div class="team-member-fields">
+          <label class="field">Access
+            <select name="permission">
+              <% for (const [key, label] of Object.entries(accessLabels)) { %><option value="<%= key %>" <%= member.permission === key ? 'selected' : '' %>><%= label %></option><% } %>
+            </select>
+          </label>
+          <label class="field">Status
+            <select name="status">
+              <option value="active" <%= member.status === 'active' ? 'selected' : '' %>>Active</option>
+              <option value="disabled" <%= member.status === 'disabled' ? 'selected' : '' %>>Disabled (cannot sign in)</option>
+            </select>
+          </label>
+        </div>
+        <%- businessFields(member.organizationIds) %>
+        <button class="button button-small" type="submit">Save</button>
+      </form>
+      <% } %>
+    </div>
+  </section>
+</div>
+<script type="module" src="/js/management/owner-team.js"></script>

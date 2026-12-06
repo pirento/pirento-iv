@@ -66,8 +66,8 @@
   color: #a53349;
 }
 .messaging-alert-success {
-  background: #fdf1e9;
-  border-color: #f4d7c4;
+  background: #f2f3f4;
+  border-color: #d8dde0;
   color: #1e627d;
 }
 .messaging-loading {
@@ -260,7 +260,7 @@
   color: #6d7f98;
 }
 .messaging-status-sent {
-  background: #fcefe7;
+  background: #f0f2f3;
   color: #21647f;
 }
 .messaging-status-failed {

@@ -36,8 +36,8 @@ export function attachPageRoutes(backend) {
     res.set('Cache-Control', 'public, max-age=86400');
     res.type('application/manifest+json').send(
       JSON.stringify({
-        name: 'Business Workspace',
-        short_name: 'Billing',
+        name: 'Pirento INV',
+        short_name: 'Pirento INV',
         start_url: '/',
         display: 'standalone',
         background_color: '#fbf1e9',
@@ -68,7 +68,14 @@ export function attachPageRoutes(backend) {
   });
   const controller = createPageController(backend);
   app.get('/', controller.home);
-  app.get(['/login', '/signup', '/forgot-password', '/reset-password'], controller.authentication);
+  app.get(
+    ['/login', '/signup', '/forgot-password', '/reset-password', '/change-password'],
+    controller.authentication,
+  );
+  app.get(['/admin', '/admin/:section'], controller.admin);
+  app.get('/billing', controller.billing);
+  app.get('/billing/return', controller.billingReturn);
+  app.get('/legal', controller.legal);
   app.get('/workspace/{*path}', controller.workspace);
   app.use(controller.notFound);
   app.use(controller.error);

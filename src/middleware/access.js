@@ -26,10 +26,13 @@ export function createAccessGuard(db) {
     }
     // Finance logins may still ask the AI helpers on their dashboard to read and match statements.
     const financeHelper = user.permission === 'accounts' && /^\/finance\/ai\//.test(req.path);
+    // Every login pays for its own yearly plan, whatever it may change in the workspace.
+    const ownPlan = req.path === '/billing/checkout';
     if (
       !['GET', 'HEAD'].includes(req.method) &&
       ['view', 'accounts'].includes(user.permission) &&
-      !financeHelper
+      !financeHelper &&
+      !ownPlan
     ) {
       res.status(403).json({
         error: 'Your account can view records but not change them. Ask an administrator for edit access.',
@@ -66,9 +69,11 @@ export function createAccessGuard(db) {
       });
       return;
     }
-    // A Business owner may edit its own business (the id check below); creating businesses stays admin-only.
+    // A Business owner may add businesses and edit or delete its own (the id check below).
     const ownBusinessEdit =
-      user.permission === 'owner' && resource === 'organizations' && req.method === 'PUT';
+      user.permission === 'owner' &&
+      resource === 'organizations' &&
+      (req.method === 'POST' ? !id : ['PUT', 'DELETE'].includes(req.method));
     if (
       ['organizations', 'workspace-settings'].includes(resource) &&
       !['GET', 'HEAD'].includes(req.method) &&

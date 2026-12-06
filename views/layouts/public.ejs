@@ -1,4 +1,4 @@
-<%# Page shell for signed-out pages (login, signup, password reset, public errors). Renders `bodyView` inside <main>. -%>
+<%# Page shell for signed-out pages (home, login, password reset, public errors). Renders `bodyView` inside <main>. -%>
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -8,14 +8,16 @@
     <% if (typeof syntheticPreview !== 'undefined' && syntheticPreview) { %>
     <meta name="iv-deployment-mode" content="disposable-synthetic-preview" />
     <% } %>
-    <title><%= data.pageTitle %> · Venturecore</title>
+    <title><%= data.home ? 'Pirento INV · Billing and accounts' : data.pageTitle + ' · Pirento INV' %></title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0e4d64" />
     <link rel="stylesheet" href="/css/app.css" />
     <link rel="stylesheet" href="/css/controls.css" />
+    <% if (data.home || data.site) { %><link rel="stylesheet" href="/css/home.css" /><% } %>
+    <% if (data.site === 'console') { %><link rel="stylesheet" href="/css/console.css" /><% } %>
   </head>
-  <body class="public-page">
+  <body class="public-page<%= data.home || data.site ? ' home-page' : '' %>">
     <%- include('../partials/preview-notice') %>
     <main><%- include('../' + bodyView, { data, helpers }) %></main>
     <div id="toast-region" class="toast-region" aria-live="polite"></div>

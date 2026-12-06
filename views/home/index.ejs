@@ -1,0 +1,202 @@
+<%# Home page for signed-out visitors (/): what Pirento INV is, everything in it, pricing, questions and the Request access form. Script: /js/auth/auth.js. -%>
+<%
+const price = '₹' + helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN');
+// Everything in the product, by area (the #features section).
+const modules = [
+  ['document', 'Billing', ['Tax invoice, quotation, proforma invoice and delivery challan', 'Credit and debit notes against an invoice', 'Recurring invoices that make themselves every month', '15 ready invoice designs, your logo, letterhead, signature, stamp and payment QR', 'Unit and GST from a list on every line; last bill copied in one tap', 'Share on WhatsApp, email with the PDF, or print']],
+  ['rupee', 'GST', ['GST rate filled from the HSN or SAC code (AI suggestion when it is new)', 'CGST, SGST and IGST worked out from the place of supply', 'GSTR-1 summary and CSV for the month', 'GSTR-2B file matched with your expenses', 'E-invoice and e-way bill JSON files; IRN and signed QR printed on the invoice', 'More than one GST registration per business']],
+  ['mail', 'Payments', ['Razorpay or Cashfree payment link on every invoice', 'Payment recorded by itself when the customer pays online', 'Receipts by cash, UPI, bank or cheque, and part payments', 'Payment reminders sent by email on the dates you choose', 'Customer ledger and statement for every customer', 'Credit limit warning before you bill a customer who owes too much']],
+  ['chart', 'Accounts and reports', ['Finance dashboard: sales, received, outstanding, expenses, profit and GST', 'Expenses with GST, from vendor contacts', 'Reports and stock in hand', 'Excel, PDF and ZIP downloads', 'Bank statement read and matched with AI', 'Every business side by side, or one at a time']],
+  ['building', 'Businesses', ['As many businesses as you run, each with its own numbering', 'Own name, colours, bank details and terms on every document', 'Own SMTP email, Razorpay or Cashfree keys, stored encrypted', 'Contacts, products and services, and business products', 'Switch business from the top of every page']],
+  ['lock', 'Team and security', ['The Business owner adds staff logins: full access, no delete, view only or Finance', 'Each login sees only the businesses it is given', 'Two-step login with an authenticator app', 'Email when your account signs in from a new device', 'Sessions list, sign out other devices, security activity log', 'Automatic database backups']],
+];
+const faqs = [
+  ['What is Pirento INV?', 'An online GST billing and accounts app for Indian businesses. You make invoices and other documents, collect payments, track expenses and see your accounts, for one business or many, from the browser.'],
+  ['Do I need to install anything?', 'No. It works in the browser on a computer, tablet or phone. On a phone you can add it to the home screen and open it like an app.'],
+  ['How much does it cost?', `${price} per login per year, with every feature included. There is no limit on businesses, customers or invoices. Each person who signs in needs their own login.`],
+  ['How do I start?', 'Send the Request access form below. Once we approve it, your business is set up and your login ID and password come to your email. Sign in, choose your own password, pay the yearly plan online and start billing.'],
+  ['How do I pay?', 'Online through Razorpay by UPI, debit or credit card, or net banking. The payment is made to Venturecore Solutions Private Limited and your plan starts as soon as it is confirmed.'],
+  ['Can I manage more than one business?', 'Yes. Add every business you run; each keeps its own GSTIN, numbering, letterhead, bank details and payment keys, and you switch between them from the top of the page.'],
+  ['Can my staff use it?', `Yes. As the Business owner you add them yourself from Team access: each gets their own login (${price} per year) and only the businesses and actions you allow: full access, no delete, view only or Finance.`],
+  ['Is my data safe?', 'Each business’s records are visible only to its own logins. Passwords are stored as secure hashes, payment and email keys are encrypted, two-step login is available, and the database is backed up automatically.'],
+  ['Can I get a refund?', 'Yes, in full if you ask within 7 days of paying. See the refund policy for details.'],
+];
+%>
+<div class="home">
+  <%- include('../partials/site-header', { data }) %>
+
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-hero-grid">
+      <div class="home-hero-copy">
+        <span class="home-eyebrow">GST BILLING &amp; ACCOUNTS · MADE IN INDIA</span>
+        <h1 id="home-title" class="home-title"><span>Pirento</span> <span class="home-accent">INV.</span></h1>
+        <p class="home-tagline">Every invoice. Every business. One workspace.</p>
+        <p class="home-lead">
+          Make GST invoices and quotations, collect payments online, and keep your expenses, GST returns and
+          accounts in one place, for one business or many. Every feature included.
+        </p>
+        <div class="home-actions">
+          <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
+          <a class="home-button home-button-ghost" href="#signin">Sign in</a>
+        </div>
+        <ul class="home-proof">
+          <li><strong><%= price %></strong> per login per year</li>
+          <li><strong>No limit</strong> on businesses or invoices</li>
+          <li><strong>7-day</strong> full refund</li>
+        </ul>
+      </div>
+      <figure class="home-preview" aria-label="Sample tax invoice made in Pirento INV">
+        <div class="home-preview-bar"><span></span><span></span><span></span><small>Sample invoice</small></div>
+        <div class="home-invoice">
+          <div class="home-invoice-head">
+            <div><strong>Gupta Sweets</strong><small>GSTIN 09ABCDE1234F1Z5 · Agra</small></div>
+            <div class="home-invoice-no"><small>TAX INVOICE</small><strong>GUPI/26-27/014</strong></div>
+          </div>
+          <div class="home-invoice-to"><small>Bill to</small>Sharma Caterers, Mathura</div>
+          <table>
+            <thead><tr><th scope="col">Item</th><th scope="col">HSN</th><th scope="col">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Kaju katli, 10 kg</td><td>1704</td><td>₹9,000</td></tr>
+              <tr><td>Soan papdi, 20 boxes</td><td>1704</td><td>₹4,000</td></tr>
+            </tbody>
+          </table>
+          <dl class="home-invoice-totals">
+            <div><dt>Taxable value</dt><dd>₹13,000</dd></div>
+            <div><dt>CGST 9% + SGST 9%</dt><dd>₹2,340</dd></div>
+            <div class="home-invoice-total"><dt>Total</dt><dd>₹15,340</dd></div>
+          </dl>
+          <div class="home-invoice-paid"><span aria-hidden="true">✓</span> Paid by UPI through the payment link</div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="home-about" id="about" aria-labelledby="about-title">
+    <div>
+      <span class="home-eyebrow home-eyebrow-dark">WHAT IS PIRENTO INV</span>
+      <h2 id="about-title">Billing and books for Indian businesses.</h2>
+    </div>
+    <div>
+      <p>
+        Pirento INV is an online app for GST billing and accounts. Make a tax invoice in under a minute, send it
+        with a payment link, and see it marked paid when the money arrives. Expenses, GST returns, customer
+        balances and reports stay up to date on their own.
+      </p>
+      <p>
+        It was built for the Venturecore / Pirento group to run its own businesses, and is now offered to every
+        business: shops, traders, service firms, contractors, and owners or accountants who run several
+        businesses.
+      </p>
+      <dl class="home-facts">
+        <div><dt>Works on</dt><dd>Computer, tablet and phone, in the browser</dd></div>
+        <div><dt>Businesses</dt><dd>As many as you run, each kept separate</dd></div>
+        <div><dt>Features</dt><dd>Everything included, no tiers</dd></div>
+        <div><dt>Price</dt><dd><%= price %> per login per year</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="home-modules" id="features" aria-labelledby="features-title">
+    <span class="home-eyebrow home-eyebrow-dark">EVERYTHING INSIDE</span>
+    <h2 id="features-title">One app for the whole job.</h2>
+    <div class="home-module-grid">
+      <% for (const [icon, title, items] of modules) { %>
+      <section class="home-module" aria-label="<%= title %>">
+        <span class="home-module-icon"><%- helpers.icon(icon) %></span>
+        <h3><%= title %></h3>
+        <ul><% for (const item of items) { %><li><%= item %></li><% } %></ul>
+      </section>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="home-pricing" id="pricing" aria-labelledby="pricing-title">
+    <div>
+      <span class="home-eyebrow home-eyebrow-dark">PRICING</span>
+      <h2 id="pricing-title">One price. Everything included.</h2>
+      <p>No feature tiers and no limit on businesses or invoices. Pay once a year for each person who signs in.</p>
+    </div>
+    <div class="home-price-card">
+      <p class="home-price"><span>₹<%= helpers.types.PLAN_PRICE_RUPEES.toLocaleString('en-IN') %></span> per login / year</p>
+      <ul>
+        <li>All features: invoices, GST, finance dashboard, emails, reminders, reports</li>
+        <li>Unlimited businesses, customers and documents</li>
+        <li>Payment by UPI, card or net banking through Razorpay</li>
+        <li>Billed by Venturecore Solutions Private Limited</li>
+      </ul>
+      <a class="home-button home-button-accent" href="#request">Request access <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="home-faq" id="faq" aria-labelledby="faq-title">
+    <div>
+      <span class="home-eyebrow home-eyebrow-dark">QUESTIONS</span>
+      <h2 id="faq-title">Before you start.</h2>
+      <p>Anything else? Write to <a href="mailto:support@pirento.com">support@pirento.com</a>.</p>
+    </div>
+    <div class="home-faq-list">
+      <% for (const [question, answer] of faqs) { %>
+      <details>
+        <summary><%= question %></summary>
+        <p><%= answer %><% if (question === 'Can I get a refund?') { %> <a href="/legal#refunds">Refund policy</a><% } %></p>
+      </details>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="home-request" id="request" aria-labelledby="request-title">
+    <div class="home-request-story">
+      <span class="home-eyebrow home-eyebrow-dark">REQUEST ACCESS · SIGN IN</span>
+      <h2 id="request-title">Get your login.</h2>
+      <p>New business? Send the request form once. We check it, and your login ID and password come to your email. Already have a login? Use the Sign in tab.</p>
+      <ol class="home-steps">
+        <li><strong>Send the form</strong><span>Your name, email and business name; GSTIN if you have it.</span></li>
+        <li><strong>We approve it</strong><span>Your business is set up and your login ID and password are emailed to you.</span></li>
+        <li><strong>Sign in and start</strong><span>Choose your password, pay the yearly plan online, then add your team from Team access.</span></li>
+      </ol>
+    </div>
+    <div class="home-form home-access" data-access-tabs>
+      <div class="home-tabs" role="tablist" aria-label="Request access or sign in">
+        <button type="button" role="tab" id="tab-request" aria-controls="panel-request" aria-selected="true">Request access</button>
+        <button type="button" role="tab" id="tab-signin" aria-controls="panel-signin" aria-selected="false" tabindex="-1">Sign in</button>
+      </div>
+      <div id="panel-request" role="tabpanel" aria-labelledby="tab-request">
+      <form class="stack" data-mode="signup">
+        <div class="alert alert-error" data-form-error hidden role="alert"></div>
+        <div class="alert alert-success" data-auth-success hidden role="status"></div>
+        <p class="home-form-hint">
+          Register your business here. Already part of a business that uses Pirento INV? Ask its owner for a login,
+          then use <a href="#signin">Sign in</a>.
+        </p>
+        <div class="home-form-grid">
+          <label class="field">Your full name<input name="name" autocomplete="name" minlength="2" maxlength="120" required /></label>
+          <label class="field">Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+          <label class="field">Business name<input name="company" autocomplete="organization" maxlength="180" required /></label>
+          <label class="field"><span>Phone <span class="optional">(optional)</span></span><input type="tel" name="phone" autocomplete="tel" maxlength="20" /></label>
+        </div>
+        <label class="field"><span>GSTIN <span class="optional">(optional, you can add it later)</span></span><input name="gstin" maxlength="15" autocapitalize="characters" spellcheck="false" /></label>
+        <label class="field"><span>Message <span class="optional">(optional)</span></span><textarea name="message" rows="3" maxlength="500" placeholder="What your business does, or anything we should know"></textarea></label>
+        <button class="button button-primary button-full" type="submit">Send request <span aria-hidden="true">→</span></button>
+      </form>
+      </div>
+      <div id="panel-signin" role="tabpanel" aria-labelledby="tab-signin" hidden>
+      <form class="stack" data-mode="login">
+        <div class="alert alert-error" data-form-error hidden role="alert"></div>
+        <p class="muted">Sign in with the login ID (your email) and password from your approval email.</p>
+        <label class="field">Email address<input type="email" name="email" autocomplete="username" maxlength="254" required /></label>
+        <label class="field">Password
+          <div class="password-field">
+            <input type="password" name="password" autocomplete="current-password" maxlength="256" required /><button class="text-button" type="button" data-password-toggle aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <label class="field" data-two-step hidden>Authentication code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" /><small>Open your authenticator app and enter the 6-digit code.</small></label>
+        <div class="auth-options"><a href="/forgot-password">Forgot password?</a></div>
+        <button class="button button-primary button-full" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+      </div>
+    </div>
+  </section>
+
+  <%- include('../partials/site-footer') %>
+</div>
+<script type="module" src="/js/auth/auth.js"></script>

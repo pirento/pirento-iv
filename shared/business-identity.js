@@ -9,8 +9,11 @@ export const isIndependentBusiness = (organization) =>
   organization.id === 'shri-sarraf' || organization.businessType === 'independent';
 // Support email shown on documents and emails (business setting, else a default).
 export const organizationSupportEmail = (organization) =>
-  organization.supportEmail ??
-  (organization.id === 'shri-sarraf' ? 'support@shrisarraf.com' : 'support@pirento.com');
+  organization.supportEmail ||
+  (organization.id === 'shri-sarraf'
+    ? 'support@shrisarraf.com'
+    : // A customer's own business shows its own email, never the group's.
+      (organization.createdForUserId && organization.email) || 'support@pirento.com');
 // Finance email (reply-to on invoices, receipts and reminders): business setting, else the
 // company finance desk; independent businesses fall back to their own support email.
 export const organizationFinanceEmail = (organization) =>

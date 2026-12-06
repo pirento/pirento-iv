@@ -9,6 +9,8 @@ import { legacyLinePriceBreakdown } from './legacy-pricing.js';
 
 // Group company legal name: seeded as the workspace name and the legal name of group businesses.
 export const COMPANY_NAME = 'Venturecore Solutions Private Limited';
+// Price of one customer login for one year, paid to the company through Razorpay.
+export const PLAN_PRICE_RUPEES = 2500;
 // Document kind -> display name.
 export const DOCUMENT_LABELS = {
   invoice: 'Invoice',

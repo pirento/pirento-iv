@@ -4,56 +4,141 @@
  * Page-specific styles are in the other files (see pageStylesheets in workspace-controller.js).
  */
 
+/* Inter for text, Bricolage Grotesque for headings (both SIL Open Font License, see /fonts). */
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/dm-sans-latin-400-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('/fonts/dm-sans-latin-500-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-ext-500-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/inter-latin-500-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/dm-sans-latin-600-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-latin-600-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('/fonts/dm-sans-latin-700-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-500-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-600-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* --- Colour tokens and base elements --- */
 :root {
-  /* Theme: deep teal brand, coral actions, warm peach background (pink, mustard and plum accents). */
-  --ink: #13303b;
-  --muted: #5c6b73;
+  /* Theme (matches the Pirento home page): deep teal brand, navy ink and actions, salmon and cream accents. */
+  --ink: #1a2a33;
+  --muted: #5d6870;
   --green: #0e4d64;
   --green-dark: #0a3a4c;
-  --green-soft: #e2eef2;
-  --coral: #bb4b2c;
-  --coral-dark: #9e3f25;
-  --coral-soft: #fbe4da;
-  --blush: #e8b4a8;
+  --green-soft: #e3eff3;
+  --coral: #1a2a33;
+  --coral-dark: #0e4d64;
+  --coral-soft: #f7e6df;
+  --blush: #e3ab9a;
+  --cream: #f3ebe3;
   --sun: #f2c200;
   --plum: #5c3b55;
-  --bg: #fbf1e9;
+  --bg: #f7f8f9;
   --surface: #fff;
-  --line: #efdfd2;
+  --line: #e3e7ea;
   --danger: #aa3636;
   --radius: 12px;
-  --shadow: 0 4px 16px #192d3509;
-  font-family: 'DM Sans', Arial, sans-serif;
+  --shadow: 0 4px 16px #1a2a3309;
+  --heading-font: 'Bricolage Grotesque', 'Inter', Arial, sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
   color: var(--ink);
   background: var(--bg);
   font-size: 14px;
@@ -105,6 +190,10 @@ h3,
 h4,
 p {
   margin: 0;
+}
+h1,
+h2 {
+  font-family: var(--heading-font);
 }
 h1 {
   font-size: 30px;
@@ -169,7 +258,7 @@ hr {
   width: 248px;
   position: fixed;
   inset: 0 auto 0 0;
-  background: #fefaf8;
+  background: #fbfbfb;
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -212,7 +301,7 @@ hr {
   background: var(--green);
   color: white;
   border-radius: 10px;
-  font-family: Georgia, serif;
+  font-family: var(--heading-font);
   font-size: 28px;
 }
 .organization-switch {
@@ -227,7 +316,7 @@ hr {
   font-size: 12px;
   font-weight: 600;
   background: var(--green-soft);
-  border-color: #e9ddd5;
+  border-color: #dce0e2;
   color: var(--ink);
   height: 42px;
 }
@@ -260,11 +349,11 @@ hr {
   margin: 2px 0;
 }
 .nav-item:hover {
-  background: #f5eeea;
+  background: #eef0f1;
   text-decoration: none;
 }
 .nav-item.active {
-  background: #f3eae4;
+  background: #e9ecee;
   color: #1f4e60;
   font-weight: 650;
 }
@@ -296,7 +385,7 @@ hr {
   border-radius: 50%;
   width: 32px;
   height: 32px;
-  background: #efe6e0;
+  background: #e5e8ea;
   color: #495c66;
   font-size: 11px;
   font-weight: 600;
@@ -315,7 +404,7 @@ hr {
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid var(--line);
-  background: #fefaf8;
+  background: #fbfbfb;
   padding: 0 36px;
   gap: 20px;
 }
@@ -414,7 +503,7 @@ hr {
   transition: background 0.15s;
 }
 .button:hover {
-  background: #f8f4f0;
+  background: #f3f4f5;
   text-decoration: none;
 }
 .button-primary,
@@ -524,7 +613,7 @@ input:not([type='checkbox']):not([type='radio']):not([type='file']),
 select,
 textarea {
   width: 100%;
-  border: 1px solid #e5dbd5;
+  border: 1px solid #dadde0;
   border-radius: 6px;
   padding: 10px 11px;
   min-height: 41px;
@@ -544,8 +633,8 @@ textarea {
   min-height: 92px;
 }
 input[readonly] {
-  background: #f8f4f0;
-  color: #807670;
+  background: #f3f4f5;
+  color: #75787b;
 }
 input[type='checkbox'],
 input[type='radio'] {
@@ -609,7 +698,7 @@ input[type='color'] {
 }
 .alert-success {
   color: #235b71;
-  background: #f9f0ea;
+  background: #f0f2f3;
   border-color: #d0e0e6;
 }
 /* Links inside running text must not rely on colour alone. */
@@ -621,7 +710,7 @@ input[type='color'] {
 .alert-info {
   color: #59686a;
   background: #f0f5f5;
-  border-color: #ebe2dc;
+  border-color: #e1e4e6;
 }
 .badge {
   display: inline-flex;
@@ -629,7 +718,7 @@ input[type='color'] {
   align-items: center;
   font-size: 10px;
   padding: 4px 8px;
-  background: #f3efec;
+  background: #eef0f1;
   border-radius: 4px;
   color: #636b6f;
   white-space: nowrap;
@@ -638,7 +727,7 @@ input[type='color'] {
 .badge-active,
 .badge-accepted,
 .badge-delivered {
-  background: #f6ece6;
+  background: #eceef0;
   color: #305f72;
 }
 .badge-overdue,
@@ -673,7 +762,7 @@ th {
   letter-spacing: 0.4px;
   color: #6a7174;
   font-weight: 600;
-  background: #fbf7f5;
+  background: #f7f8f9;
   border-bottom: 1px solid var(--line);
   padding: 12px 15px;
   white-space: nowrap;
@@ -681,7 +770,7 @@ th {
 td {
   font-size: 12px;
   padding: 15px;
-  border-bottom: 1px solid #f2ebe7;
+  border-bottom: 1px solid #ebedee;
   vertical-align: middle;
 }
 td strong {
@@ -697,7 +786,7 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 tbody tr:hover {
-  background: #fcf8f6;
+  background: #f8f9fa;
 }
 .row-actions {
   display: flex;
@@ -847,7 +936,7 @@ tbody tr:hover {
   padding: 15px 12px;
   font-size: 12px;
   color: var(--ink);
-  background: #fcf9f7;
+  background: #f9fafa;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -860,7 +949,7 @@ tbody tr:hover {
   display: flex;
   justify-content: space-between;
   padding: 11px 0;
-  border-bottom: 1px solid #f3ece7;
+  border-bottom: 1px solid #ebedef;
   font-size: 12px;
 }
 .summary-line:last-child {
@@ -920,7 +1009,7 @@ tbody tr:hover {
 .registration-card {
   padding: 15px;
   border: 1px solid var(--line);
-  background: #fcf9f7;
+  background: #f9fafa;
   border-radius: 9px;
   margin-top: 12px;
 }
@@ -947,7 +1036,7 @@ tbody tr:hover {
 .chart-column .bar {
   width: 100%;
   max-width: 32px;
-  background: #b58f75;
+  background: var(--blush);
   border-radius: 3px 3px 0 0;
   min-height: 2px;
 }
@@ -964,9 +1053,13 @@ tbody tr:hover {
   background: #fff;
 }
 .auth-story {
-  background: #f4ebe5;
+  /* The teal panel of the home page, with its faint grid. */
+  background:
+    linear-gradient(#ffffff0d 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, #ffffff0d 1px, transparent 1px) 0 0 / 56px 56px,
+    var(--green);
   padding: 45px 55px;
-  color: #21363f;
+  color: var(--cream);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -977,54 +1070,65 @@ tbody tr:hover {
   display: flex;
   gap: 13px;
   align-items: center;
-  color: #27414b;
+  color: var(--cream);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 1px;
+}
+.auth-brand .brand-mark {
+  background: var(--cream);
+  color: var(--green);
 }
 .auth-brand:hover {
   text-decoration: none;
 }
 .auth-brand small {
   display: block;
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 2px;
   margin-top: 3px;
-  color: #5c686e;
+  color: #b8d9e2;
+}
+.auth-story .eyebrow {
+  color: var(--blush);
 }
 /* Decorative tagline; the form title is the page h1 because this panel is hidden on phones. */
 .auth-story .auth-tagline {
   max-width: none;
   color: inherit;
-  font-family: Georgia, serif;
+  font-family: var(--heading-font);
   font-size: clamp(32px, 4.2vw, 61px);
-  line-height: 1.14;
-  font-weight: 400;
-  letter-spacing: -2px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -1.5px;
+  text-transform: uppercase;
   margin: 20px 0 24px;
 }
+.auth-story .auth-accent {
+  color: var(--blush);
+}
 .auth-story p {
-  max-width: 340px;
-  color: #5f696e;
-  font-size: 13px;
-  line-height: 1.9;
+  max-width: 360px;
+  color: #b8d9e2;
+  font-size: 14px;
+  line-height: 1.8;
 }
 .auth-features {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin-top: 33px;
-  font-size: 11px;
-  color: #495e69;
+  font-size: 13px;
+  color: var(--cream);
 }
 .auth-features span:before {
   content: '✓';
   margin-right: 10px;
-  color: #3e7388;
+  color: var(--blush);
 }
 .auth-story > small {
-  font-size: 10px;
-  color: #596870;
+  font-size: 11px;
+  color: #b8d9e2;
 }
 .auth-panel {
   padding: 60px 35px;
@@ -1368,7 +1472,7 @@ tbody tr:hover {
 .document-actions summary {
   list-style: none;
   cursor: pointer;
-  color: #887e77;
+  color: #7d8082;
   padding: 5px 8px;
   border-radius: 4px;
   font-size: 11px;
@@ -1493,7 +1597,7 @@ tbody tr:hover {
 /* Contact form: the details beyond the essentials, folded. */
 .contact-more {
   margin-top: 1rem;
-  border-top: 1px solid var(--line, #efdfd2);
+  border-top: 1px solid var(--line, #dde1e4);
   padding-top: 0.75rem;
 }
 .contact-more > summary {

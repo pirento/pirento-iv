@@ -346,8 +346,20 @@ export function createModels(context) {
       if (!reset || !(await one('auth_users', { id: reset.user_id, status }))) return { changes: 0 };
       return remove('auth_password_resets', { token_hash, expires_at: { $gt: time } });
     },
-    updatePassword: (password_hash, updated_at, id) =>
-      update('auth_users', { id }, { password_hash, updated_at }),
+    // must_change_password: the next sign-in must choose a new password (set for emailed passwords).
+    updatePassword: (password_hash, updated_at, id, must_change_password = false) =>
+      update('auth_users', { id }, { password_hash, updated_at, must_change_password }),
+    // Plan: 'internal' (the group's own logins, free) or 'customer' (paid yearly, see billing/subscriptions.js).
+    setPlan: (plan, id) => update('auth_users', { id }, { plan }),
+    // Devices that signed in before, so a sign-in from a new one can be emailed to the owner.
+    rememberDevice: (device, id) =>
+      collection('auth_users').updateOne(
+        { id },
+        { $push: { known_devices: { $each: [device], $slice: -20 } } },
+        options(),
+      ),
+    // What an access request asked for: { phone, type: 'join' | 'new-business', gstin, message }.
+    saveAccessRequest: (access_request, id) => update('auth_users', { id }, { access_request }),
     deleteUserResets: (user_id) => remove('auth_password_resets', { user_id }),
     deleteUserSessions: (user_id) => remove('auth_sessions', { user_id }),
     deleteOtherSessions: (user_id, token_hash) =>

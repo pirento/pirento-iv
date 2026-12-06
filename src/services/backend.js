@@ -14,7 +14,7 @@ import { createErrorReporter, createRequestDiagnostics } from '../middleware/err
 import { createApiErrorHandler } from '../middleware/api-errors.js';
 export { HttpError } from '../middleware/errors.js';
 import express from 'express';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createAuth } from './auth/auth.js';
 import { createWorkspacePageData } from './pages/workspace-data.js';
 import { createMailer } from './integrations/email/mailer.js';
@@ -23,7 +23,9 @@ import { renderInvoiceAttachment } from './documents/invoice-pdf.js';
 import { resolve, relative, isAbsolute, sep } from 'node:path';
 import { initDb } from '../config/database.js';
 import { configureTrustedProxy } from '../config/trusted-proxy.js';
-import { paymentSchema } from './validation/validation.js';
+import { organizationSchema, paymentSchema, validGstin } from './validation/validation.js';
+import { billingProfileFor } from '../../shared/billing-presets.js';
+import { createSubscriptions } from './billing/subscriptions.js';
 import { createGstIntegration } from './integrations/gst/gst-config.js';
 import { createDatabaseBackupService, parseDatabaseBackupConfig } from './operations/database-backup.js';
 import { createBackupManager } from './operations/backup-scheduler.js';
@@ -35,7 +37,7 @@ import { createCustomerLedger } from './ledger/customer-ledger.js';
 import { createPaymentReminders } from './integrations/email/payment-reminders.js';
 import { createRecurringInvoices } from './recurring/recurring-invoices.js';
 import { migrateStoredImages } from '../models/image-store.js';
-import { applyBrandLogos, migrateFormatsToTeal } from '../models/workspace-seed.js';
+import { applyBrandLogos, migrateFormatsToTeal, seedDefaultFormat } from '../models/workspace-seed.js';
 import { createAiAssistant } from './integrations/ai/openai.js';
 import { createIntegrationSettings } from './integrations/integration-settings.js';
 
@@ -115,7 +117,67 @@ async function initializeApplication(options, environment, db) {
       return online;
     },
   });
-  const { getOrganization, getDocument, activePaidPaise, paymentDetails, recordPayment } = workspace;
+  const {
+    getOrganization,
+    getDocument,
+    activePaidPaise,
+    paymentDetails,
+    recordPayment,
+    assertPrefixesAvailable,
+  } = workspace;
+  // Approving a new-business access request creates that business (independent, own keys and email)
+  // with unique document prefixes taken from its name, e.g. "Verma Traders" -> VERI / VERQ.
+  async function createRequestedBusiness(user) {
+    const request = user.access_request ?? {};
+    const name = user.company.trim().slice(0, 120);
+    const gstin = validGstin(request.gstin ?? '') ? request.gstin : '';
+    const used = new Set();
+    for (const org of await db.models.organizations.list())
+      used.add(org.invoicePrefix).add(org.quotationPrefix);
+    const letters = `${name.toUpperCase().replace(/[^A-Z0-9]/g, '')}XXX`.slice(0, 3);
+    const free = (stem) => !used.has(`${stem}I`) && !used.has(`${stem}Q`);
+    let stem = [
+      letters,
+      ...[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => letters.slice(0, 2) + c),
+    ].find(free);
+    while (!stem) {
+      const candidate = randomBytes(4).toString('hex').toUpperCase().slice(0, 3);
+      if (free(candidate)) stem = candidate;
+    }
+    const input = organizationSchema.parse({
+      name,
+      legalName: name,
+      businessType: 'independent',
+      paymentGateway: 'none',
+      gstin,
+      email: user.email,
+      phone: (request.phone ?? '').slice(0, 30),
+      address: '',
+      stateCode: gstin.slice(0, 2),
+      accentColor: '#0e4d64',
+      logoUrl: '',
+      invoicePrefix: `${stem}I`,
+      quotationPrefix: `${stem}Q`,
+      bankName: '',
+      accountName: '',
+      accountNumber: '',
+      ifsc: '',
+      terms: '',
+      signature: '',
+      template: 'modern',
+    });
+    await assertPrefixesAvailable(input);
+    const base = { ...input, id: randomUUID(), createdForUserId: user.id };
+    const profile = billingProfileFor(base);
+    const organization = {
+      ...base,
+      billingProfile: profile,
+      enableProductSelection: profile === 'ecosystem',
+    };
+    await db.models.organizations.insert(organization);
+    await seedDefaultFormat(db, organization, now().toISOString());
+    return organization;
+  }
   mailer = createMailer(db, {
     env: environment,
     fetch: options.emailFetch,
@@ -151,6 +213,29 @@ async function initializeApplication(options, environment, db) {
           environment,
           logger,
           now: () => now().getTime(),
+          createRequestedBusiness,
+          sendLoginAlert: ({ to, name, device, at }) =>
+            mailer.enqueueLoginAlert({
+              to,
+              name,
+              device,
+              at,
+              resetUrl: environment.PUBLIC_APP_URL
+                ? `${new URL(environment.PUBLIC_APP_URL).origin}/forgot-password`
+                : '',
+              eventKey: `login-alert:${randomUUID()}`,
+            }),
+          sendAccountApproved: ({ to, name, password, plan }) =>
+            mailer.enqueueAccountApproved({
+              to,
+              name,
+              password,
+              plan,
+              loginUrl: environment.PUBLIC_APP_URL
+                ? `${new URL(environment.PUBLIC_APP_URL).origin}/login`
+                : '',
+              eventKey: `account-approved:${randomUUID()}`,
+            }),
           ...(options.auth || {}),
           ...((await mailer.status()).configured && environment.PUBLIC_APP_URL
             ? {
@@ -204,12 +289,20 @@ async function initializeApplication(options, environment, db) {
       });
     },
   });
+  const subscriptions = createSubscriptions({
+    db,
+    env: environment,
+    fetch: options.paymentFetch,
+    now: () => now().getTime(),
+    logger,
+  });
   const ledger = createCustomerLedger({ db, now, auth: Boolean(auth) });
   const reminders = createPaymentReminders({ db, mailer, now, logger });
   const recurringInvoices = createRecurringInvoices({ db, now, workspace, logger });
   const automations = createAutomationRunner({ recurringInvoices, reminders, logger });
   app.locals.services = {
     auth,
+    subscriptions,
     mailer,
     online,
     db,
@@ -297,6 +390,8 @@ async function initializeApplication(options, environment, db) {
   registerApiRoutes(app, {
     controllers,
     auth,
+    subscriptions,
+    now,
     online,
     db,
     environment,
